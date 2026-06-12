@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "adventura/calendar",
+	"title": "Adventura",
+	"category": "widgets",
+	"icon": "calendar-alt",
+	"description": "Interaktiver Adventskalender mit 24 Türchen, Quiz und Teilnahme.",
+	"keywords": [ "advent", "kalender", "gewinnspiel", "calendar" ],
+	"textdomain": "adventura-interactive-advent-calendar",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"attributes": {
+		"theme": { "type": "string", "default": "" },
+		"layout": { "type": "string", "default": "" },
+		"door_style": { "type": "string", "default": "" },
+		"quiz_mode": { "type": "string", "default": "" }
+	}
+}

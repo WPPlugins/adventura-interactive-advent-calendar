@@ -1,0 +1,1280 @@
+# Copyright (C) 2026 DIMENDIA - webdesign & internetdienstleistungen
+# This file is distributed under the GPL-2.0-or-later.
+# English translation of the Adventskalender plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Adventura 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/adventura-interactive-advent-calendar\n"
+"POT-Creation-Date: 2026-06-02T00:00:00+00:00\n"
+"PO-Revision-Date: 2026-06-02T00:00:00+00:00\n"
+"Last-Translator: \n"
+"Language-Team: English\n"
+"Language: en_CA\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Adventskalender\n"
+"X-Domain: adventura-interactive-advent-calendar\n"
+
+#: includes/class-advk-admin-entries.php:24
+#: includes/class-advk-admin-entries.php:283 includes/class-advk-winners.php:44
+#: includes/class-advk-winners.php:74 includes/class-advk-winners.php:88
+#: includes/class-advk-winners.php:230
+msgid "Keine Berechtigung."
+msgstr "Permission denied."
+
+#: includes/class-advk-admin-entries.php:47
+#: includes/class-advk-admin-entries.php:48
+#: includes/class-advk-admin-entries.php:102
+#: includes/class-advk-dashboard.php:83
+msgid "Teilnahmen"
+msgstr "Entries"
+
+#: includes/class-advk-admin-entries.php:103
+#: includes/class-advk-winners.php:170
+msgid "CSV-Export"
+msgstr "CSV export"
+
+#: includes/class-advk-admin-entries.php:111
+msgid "Teilnahme wurde gelöscht."
+msgstr "Entry deleted."
+
+#: includes/class-advk-admin-entries.php:113
+msgid "Teilnahme konnte nicht gelöscht werden."
+msgstr "Entry could not be deleted."
+
+#: includes/class-advk-admin-entries.php:118
+#: includes/class-advk-winners.php:162
+msgid "Türchen filtern:"
+msgstr "Filter doors:"
+
+#: includes/class-advk-admin-entries.php:120
+#: includes/class-advk-winners.php:164
+msgid "Alle"
+msgstr "All"
+
+#: includes/class-advk-admin-entries.php:123
+#: includes/class-advk-winners.php:148 includes/class-advk-winners.php:167
+#, php-format
+msgid "Tag %d"
+msgstr "Day %d"
+
+#: includes/class-advk-admin-entries.php:126
+msgid "Filtern"
+msgstr "Filter"
+
+#: includes/class-advk-admin-entries.php:128
+#, php-format
+msgid "%d Einsendungen"
+msgstr "%d submissions"
+
+#: includes/class-advk-admin-entries.php:134 includes/class-advk-privacy.php:55
+msgid "Datum"
+msgstr "Date"
+
+#: includes/class-advk-admin-entries.php:135
+#: includes/class-advk-doors-cpt.php:310 includes/class-advk-winners.php:176
+msgid "Tag"
+msgstr "Day"
+
+#: includes/class-advk-admin-entries.php:136
+#: includes/class-advk-winners.php:177
+msgid "Name"
+msgstr "Name"
+
+#: includes/class-advk-admin-entries.php:137
+#: includes/class-advk-dashboard.php:174 includes/class-advk-privacy.php:58
+#: includes/class-advk-winners.php:178
+msgid "E-Mail"
+msgstr "Email"
+
+#: includes/class-advk-admin-entries.php:138
+msgid "Quiz-Ergebnis"
+msgstr "Quiz result"
+
+#: includes/class-advk-admin-entries.php:139
+msgid "Antworten"
+msgstr "Answers"
+
+#: includes/class-advk-admin-entries.php:140
+msgid "Social"
+msgstr "Social"
+
+#: includes/class-advk-admin-entries.php:141
+#: includes/class-advk-winners.php:180
+msgid "Los-Nr."
+msgstr "Ticket no."
+
+#: includes/class-advk-admin-entries.php:142
+#: includes/class-advk-admin-entries.php:175
+#: includes/class-advk-dashboard.php:99 includes/class-advk-privacy.php:61
+msgid "Gewinner"
+msgstr "Winner"
+
+#: includes/class-advk-admin-entries.php:143
+#: includes/class-advk-winners.php:181
+msgid "Aktion"
+msgstr "Action"
+
+#: includes/class-advk-admin-entries.php:148
+msgid "Noch keine Teilnahmen."
+msgstr "No entries yet."
+
+#: includes/class-advk-admin-entries.php:198
+msgid ""
+"Diese Teilnahme wirklich löschen? Das kann nicht rückgängig gemacht werden."
+msgstr "Really delete this entry? This cannot be undone."
+
+#: includes/class-advk-admin-entries.php:199
+msgid "Löschen"
+msgstr "Delete"
+
+#: includes/class-advk-admin-entries.php:251
+#, php-format
+msgid "F%d: keine Antwort"
+msgstr "Q%d: no answer"
+
+#: includes/class-advk-admin-entries.php:261
+#, php-format
+msgid "F%d:"
+msgstr "Q%d:"
+
+#: includes/class-advk-ajax.php:27
+msgid "Spam-Schutz: Anfrage abgelehnt."
+msgstr "Spam protection: request rejected."
+
+#: includes/class-advk-ajax.php:34
+msgid "Bitte nimm dir kurz Zeit zum Ausfüllen und versuche es erneut."
+msgstr "Please take a moment to fill out the form and try again."
+
+#: includes/class-advk-ajax.php:42
+msgid "Zu viele Teilnahmen in kurzer Zeit. Bitte versuche es später erneut."
+msgstr "Too many entries in a short time. Please try again later."
+
+#: includes/class-advk-ajax.php:47
+msgid "Ungültiges Türchen."
+msgstr "Invalid door."
+
+#: includes/class-advk-ajax.php:56
+msgid "Bitte Vor- und Nachnamen angeben."
+msgstr "Please enter your first and last name."
+
+#: includes/class-advk-ajax.php:59
+msgid "Bitte eine gültige E-Mail-Adresse angeben."
+msgstr "Please enter a valid email address."
+
+#: includes/class-advk-ajax.php:62
+msgid "Bitte bestätige den Datenschutz."
+msgstr "Please accept the privacy policy."
+
+#: includes/class-advk-ajax.php:67
+msgid "Mit dieser E-Mail hast du an diesem Türchen bereits teilgenommen."
+msgstr "You have already entered this door with this email address."
+
+#: includes/class-advk-ajax.php:81
+msgid "Türchen nicht gefunden."
+msgstr "Door not found."
+
+#: includes/class-advk-ajax.php:138
+msgid "Speichern fehlgeschlagen. Bitte versuche es erneut."
+msgstr "Saving failed. Please try again."
+
+#: includes/class-advk-dashboard.php:40 includes/class-advk-dashboard.php:41
+#: includes/class-advk-dashboard.php:117 includes/class-advk-doors-cpt.php:31
+#: includes/class-advk-privacy.php:113
+msgid "Adventura"
+msgstr "Adventura"
+
+#: includes/class-advk-dashboard.php:52 includes/class-advk-dashboard.php:53
+msgid "Übersicht"
+msgstr "Overview"
+
+#: includes/class-advk-dashboard.php:85
+#, php-format
+msgid "%s eindeutige E-Mails"
+msgstr "%s unique emails"
+
+#: includes/class-advk-dashboard.php:91
+msgid "Alles richtig"
+msgstr "All correct"
+
+#: includes/class-advk-dashboard.php:93
+#, php-format
+msgid "Trefferquote %d%%"
+msgstr "Hit rate %d%%"
+
+#: includes/class-advk-dashboard.php:100
+msgid "als Gewinner markiert"
+msgstr "marked as winner"
+
+#: includes/class-advk-dashboard.php:106
+msgid "Heutiges Türchen"
+msgstr "Today's door"
+
+#: includes/class-advk-dashboard.php:107
+msgid "aktiv"
+msgstr "active"
+
+#: includes/class-advk-dashboard.php:107
+msgid "außerhalb Dezember"
+msgstr "outside December"
+
+#: includes/class-advk-dashboard.php:118
+msgid "Übersicht, Auswertung & Auslosung deiner 24 Türchen."
+msgstr "Overview, evaluation & draw for your 24 doors."
+
+#: includes/class-advk-dashboard.php:121 includes/class-advk-dashboard.php:200
+#: includes/class-advk-settings.php:114 includes/class-advk-settings.php:115
+msgid "Einstellungen"
+msgstr "Settings"
+
+#: includes/class-advk-dashboard.php:137
+msgid "Teilnahmen pro Türchen"
+msgstr "Entries per door"
+
+#: includes/class-advk-dashboard.php:142
+#, php-format
+msgid "Tag %1$d: %2$d Teilnahmen"
+msgstr "Day %1$d: %2$d entries"
+
+#: includes/class-advk-dashboard.php:153
+#, php-format
+msgid "Insgesamt %1$s Teilnahmen über alle Türchen."
+msgstr "A total of %1$s entries across all doors."
+
+#: includes/class-advk-dashboard.php:166
+msgid "Top-Empfehlungen"
+msgstr "Top referrals"
+
+#: includes/class-advk-dashboard.php:168
+msgid ""
+"Noch keine Empfehlungen. Sobald Teilnehmer ihren Einladungslink teilen, "
+"erscheinen sie hier."
+msgstr ""
+"No referrals yet. As soon as participants share their invitation link, they "
+"will appear here."
+
+#: includes/class-advk-dashboard.php:173
+msgid "Teilnehmer"
+msgstr "Participant"
+
+#: includes/class-advk-dashboard.php:175
+msgid "Code"
+msgstr "Code"
+
+#: includes/class-advk-dashboard.php:176
+msgid "Empfehlungen"
+msgstr "Referrals"
+
+#: includes/class-advk-dashboard.php:195
+msgid "Schnellzugriff"
+msgstr "Quick access"
+
+#: includes/class-advk-dashboard.php:197
+msgid "Teilnahmen ansehen"
+msgstr "View entries"
+
+#: includes/class-advk-dashboard.php:198
+msgid "Gewinner auslosen"
+msgstr "Draw winners"
+
+#: includes/class-advk-dashboard.php:199 includes/class-advk-doors-cpt.php:34
+msgid "Türchen bearbeiten"
+msgstr "Edit doors"
+
+#: includes/class-advk-doors-cpt.php:29 includes/class-advk-doors-cpt.php:30
+#: includes/class-advk-privacy.php:54
+msgid "Türchen"
+msgstr "Doors"
+
+#: includes/class-advk-doors-cpt.php:32
+msgid "Türchen hinzufügen"
+msgstr "Add door"
+
+#: includes/class-advk-doors-cpt.php:33 includes/class-advk-doors-cpt.php:35
+msgid "Neues Türchen"
+msgstr "New door"
+
+#: includes/class-advk-doors-cpt.php:36
+msgid "Türchen ansehen"
+msgstr "View door"
+
+#: includes/class-advk-doors-cpt.php:37
+msgid "Türchen suchen"
+msgstr "Search doors"
+
+#: includes/class-advk-doors-cpt.php:38
+msgid "Keine Türchen gefunden"
+msgstr "No doors found"
+
+#: includes/class-advk-doors-cpt.php:39
+msgid "Alle Türchen"
+msgstr "All doors"
+
+#: includes/class-advk-doors-cpt.php:73
+msgid "Türchen-Inhalt"
+msgstr "Door content"
+
+#: includes/class-advk-doors-cpt.php:135
+msgid "Tag (1–24)"
+msgstr "Day (1–24)"
+
+#: includes/class-advk-doors-cpt.php:137
+msgid "Position des Türchens im Kalender."
+msgstr "Position of the door in the calendar."
+
+#: includes/class-advk-doors-cpt.php:140
+msgid "Warenwert"
+msgstr "Retail value"
+
+#: includes/class-advk-doors-cpt.php:146
+msgid "Der Sponsor-Name ist der Titel oben."
+msgstr "The sponsor name is the title above."
+
+#: includes/class-advk-doors-cpt.php:150
+msgid "Text über den Sponsor"
+msgstr "Text about the sponsor"
+
+#: includes/class-advk-doors-cpt.php:156
+msgid "Sponsor-Logo"
+msgstr "Sponsor logo"
+
+#: includes/class-advk-doors-cpt.php:159 includes/class-advk-doors-cpt.php:166
+msgid "Bild wählen"
+msgstr "Choose image"
+
+#: includes/class-advk-doors-cpt.php:160 includes/class-advk-doors-cpt.php:167
+#: includes/class-advk-winners.php:201
+msgid "Entfernen"
+msgstr "Remove"
+
+#: includes/class-advk-doors-cpt.php:163
+msgid "Gewinn-Grafik"
+msgstr "Prize image"
+
+#: includes/class-advk-doors-cpt.php:172
+msgid "Gewinn (Titel)"
+msgstr "Prize (title)"
+
+#: includes/class-advk-doors-cpt.php:177
+msgid "Text über den Gewinn"
+msgstr "Text about the prize"
+
+#: includes/class-advk-doors-cpt.php:182
+msgid "Social-Media-Kanäle (optionaler Schritt)"
+msgstr "Social media channels (optional step)"
+
+#: includes/class-advk-doors-cpt.php:183
+msgid ""
+"Kanal anhaken, der beim „Folge …“-Schritt erscheinen soll, und den Link zum "
+"Profil eintragen. Der Folgen-Button öffnet den Link in einem neuen Tab."
+msgstr ""
+"Tick the channel that should appear in the “Follow …” step and enter the "
+"link to the profile. The follow button opens the link in a new tab."
+
+#: includes/class-advk-doors-cpt.php:207
+msgid "Quizfragen"
+msgstr "Quiz questions"
+
+#: includes/class-advk-doors-cpt.php:209
+msgid ""
+"Die markierte richtige Antwort wird Teilnehmern nicht angezeigt — sie dient "
+"nur der Auswertung im Admin."
+msgstr ""
+"The marked correct answer is not shown to participants — it is only used for "
+"evaluation in the admin area."
+
+#: includes/class-advk-doors-cpt.php:215
+#, php-format
+msgid "Frage %d"
+msgstr "Question %d"
+
+#: includes/class-advk-doors-cpt.php:217
+msgid "Fragetext"
+msgstr "Question text"
+
+#: includes/class-advk-doors-cpt.php:226
+#, php-format
+msgid "Antwort %s"
+msgstr "Answer %s"
+
+#: includes/class-advk-doors-cpt.php:229
+msgid ""
+"Wähle links die richtige Antwort. Leere Antwortfelder werden ausgeblendet."
+msgstr "Select the correct answer on the left. Empty answer fields are hidden."
+
+#: includes/class-advk-emails.php:58
+#, php-format
+msgid "Neue Adventskalender-Teilnahme (Türchen %d)"
+msgstr "New advent calendar entry (door %d)"
+
+#: includes/class-advk-emails.php:63
+#, php-format
+msgid ""
+"Neue Teilnahme:\n"
+"\n"
+"Name: %1$s\n"
+"E-Mail: %2$s\n"
+"Türchen: %3$d\n"
+"Ergebnis: %4$s richtig\n"
+"Los-Nr.: %5$s"
+msgstr ""
+"New entry:\n"
+"\n"
+"Name: %1$s\n"
+"Email: %2$s\n"
+"Door: %3$d\n"
+"Result: %4$s correct\n"
+"Ticket no.: %5$s"
+
+#: includes/class-advk-privacy.php:24 includes/class-advk-privacy.php:32
+#: includes/class-advk-privacy.php:67
+msgid "Adventskalender-Teilnahmen"
+msgstr "Advent calendar entries"
+
+#: includes/class-advk-privacy.php:56 includes/class-advk-shortcode.php:248
+msgid "Vorname"
+msgstr "First name"
+
+#: includes/class-advk-privacy.php:57 includes/class-advk-shortcode.php:249
+msgid "Nachname"
+msgstr "Last name"
+
+#: includes/class-advk-privacy.php:59
+msgid "Los-Nummer"
+msgstr "Ticket number"
+
+#: includes/class-advk-privacy.php:60
+msgid "Richtige Antworten"
+msgstr "Correct answers"
+
+#: includes/class-advk-privacy.php:61
+msgid "Ja"
+msgstr "Yes"
+
+#: includes/class-advk-privacy.php:61
+msgid "Nein"
+msgstr "No"
+
+#: includes/class-advk-privacy.php:62
+msgid "IP-Adresse"
+msgstr "IP address"
+
+#: includes/class-advk-privacy.php:109
+msgid ""
+"Wenn du an unserem Adventskalender teilnimmst, speichern wir deinen Vor- und "
+"Nachnamen, deine E-Mail-Adresse, deine Quiz-Antworten, das jeweilige "
+"Türchen, eine Los-Nummer sowie deine IP-Adresse. Diese Daten dienen "
+"ausschließlich der Durchführung des Gewinnspiels und der Benachrichtigung im "
+"Gewinnfall."
+msgstr ""
+"When you take part in our advent calendar, we store your first and last "
+"name, your email address, your quiz answers, the respective door, a ticket "
+"number and your IP address. This data is used exclusively to run the "
+"giveaway and to notify you if you win."
+
+#: includes/class-advk-privacy.php:110
+msgid ""
+"Du kannst jederzeit Auskunft über die zu deiner E-Mail-Adresse gespeicherten "
+"Daten verlangen oder deren Löschung beantragen. Dafür nutzen wir die "
+"WordPress-Werkzeuge zum Export und zur Löschung personenbezogener Daten."
+msgstr ""
+"You can request information about the data stored for your email address at "
+"any time, or request its deletion. For this we use the WordPress tools for "
+"exporting and erasing personal data."
+
+#: includes/class-advk-reminders.php:121
+msgid ""
+"Du erhältst keine Erinnerungen mehr. Du kannst dieses Fenster schließen."
+msgstr "You will no longer receive reminders. You can close this window."
+
+#: includes/class-advk-reminders.php:122
+msgid "Abgemeldet"
+msgstr "Unsubscribed"
+
+#: includes/class-advk-reminders.php:179
+msgid "Keine Erinnerungen mehr erhalten:"
+msgstr "Stop receiving reminders:"
+
+#: includes/class-advk-settings.php:225
+msgid "Adventura — Einstellungen"
+msgstr "Adventura — Settings"
+
+#: includes/class-advk-settings.php:233
+msgid "Darstellung"
+msgstr "Appearance"
+
+#: includes/class-advk-settings.php:236
+msgid "Farb-Theme"
+msgstr "Color theme"
+
+#: includes/class-advk-settings.php:243
+msgid "„Eigene Farben“ aktiviert die Farbwähler unten."
+msgstr "“Custom colors” enables the color pickers below."
+
+#: includes/class-advk-settings.php:247
+msgid "Kalender-Layout"
+msgstr "Calendar layout"
+
+#: includes/class-advk-settings.php:257
+msgid "Türchen-Stil"
+msgstr "Door style"
+
+#: includes/class-advk-settings.php:267
+msgid "Quiz-Modus"
+msgstr "Quiz mode"
+
+#: includes/class-advk-settings.php:277
+msgid "Effekte"
+msgstr "Effects"
+
+#: includes/class-advk-settings.php:279
+msgid "Sound beim Abschließen eines Türchens abspielen"
+msgstr "Play a sound when a door is completed"
+
+#: includes/class-advk-settings.php:280
+msgid ""
+"Konfetti wird immer angezeigt (außer bei reduzierter Bewegung). Der Sound "
+"ist optional."
+msgstr ""
+"Confetti is always shown (except with reduced motion). The sound is optional."
+
+#: includes/class-advk-settings.php:284
+msgid "Melodie"
+msgstr "Melody"
+
+#: includes/class-advk-settings.php:288
+msgid "Glöckchen (sanft)"
+msgstr "Bells (soft)"
+
+#: includes/class-advk-settings.php:289
+msgid "Fanfare"
+msgstr "Fanfare"
+
+#: includes/class-advk-settings.php:290
+msgid "Glockenspiel"
+msgstr "Glockenspiel"
+
+#: includes/class-advk-settings.php:291
+msgid "Sternenfunkeln"
+msgstr "Starlight sparkle"
+
+#: includes/class-advk-settings.php:292
+msgid "Arcade-Erfolg"
+msgstr "Arcade success"
+
+#: includes/class-advk-settings.php:302
+msgid "Vorhören"
+msgstr "Preview"
+
+#: includes/class-advk-settings.php:304
+msgid ""
+"Klicke „Vorhören“, um die gewählte Melodie direkt im Adminbereich zu testen."
+msgstr ""
+"Click “Preview” to test the selected melody directly in the admin area."
+
+#: includes/class-advk-settings.php:311
+msgid "Eigene Farben"
+msgstr "Custom colors"
+
+#: includes/class-advk-settings.php:312
+msgid "Wirksam, wenn oben das Theme „Eigene Farben“ gewählt ist."
+msgstr "Active when the “Custom colors” theme is selected above."
+
+#: includes/class-advk-settings.php:315
+msgid "Akzentfarbe (Primär)"
+msgstr "Accent color (primary)"
+
+#: includes/class-advk-settings.php:319
+msgid "Akzentfarbe (Sekundär)"
+msgstr "Accent color (secondary)"
+
+#: includes/class-advk-settings.php:323
+msgid "Hintergrund"
+msgstr "Background"
+
+#: includes/class-advk-settings.php:327
+msgid "Textfarbe"
+msgstr "Text color"
+
+#: includes/class-advk-settings.php:334
+msgid "Texte & Ablauf"
+msgstr "Texts & flow"
+
+#: includes/class-advk-settings.php:337
+msgid "Jahr"
+msgstr "Year"
+
+#: includes/class-advk-settings.php:341
+msgid "Mini-Überschrift (über dem Titel)"
+msgstr "Mini heading (above the title)"
+
+#: includes/class-advk-settings.php:344
+msgid ""
+"Die kleine Zeile über den großen Überschriften (Standard: „Adventura“). Das "
+"Jahr wird automatisch dahinter angezeigt."
+msgstr ""
+"The small line above the large headings (default: “Adventura”). The year is "
+"shown automatically after it."
+
+#: includes/class-advk-settings.php:348
+msgid "Überschrift Zeile 1"
+msgstr "Heading line 1"
+
+#: includes/class-advk-settings.php:352
+msgid "Überschrift Zeile 2 (Akzentfarbe)"
+msgstr "Heading line 2 (accent color)"
+
+#: includes/class-advk-settings.php:356
+msgid "Untertitel"
+msgstr "Subtitle"
+
+#: includes/class-advk-settings.php:360
+msgid "Heutiges Türchen erzwingen"
+msgstr "Force today's door"
+
+#: includes/class-advk-settings.php:363
+msgid ""
+"0 = automatisch nach Datum (im Dezember). 1–24 = festes Türchen, z. B. für "
+"Vorschau/Test."
+msgstr ""
+"0 = automatic by date (in December). 1–24 = fixed door, e.g. for preview/"
+"testing."
+
+#: includes/class-advk-settings.php:370
+msgid "Teilnahme"
+msgstr "Entry"
+
+#: includes/class-advk-settings.php:373
+msgid "Doppel-Teilnahme"
+msgstr "Duplicate entries"
+
+#: includes/class-advk-settings.php:375
+msgid "Pro E-Mail nur eine Teilnahme je Türchen erlauben"
+msgstr "Allow only one entry per email per door"
+
+#: includes/class-advk-settings.php:379
+msgid "Datenschutz-Link"
+msgstr "Privacy link"
+
+#: includes/class-advk-settings.php:382
+msgid ""
+"Ziel der „Datenschutzerklärung“ im Einwilligungstext. Standard: in WordPress "
+"hinterlegte Datenschutzseite. Leer = kein Link."
+msgstr ""
+"Target of the “Privacy Policy” link in the consent text. Default: the "
+"privacy page configured in WordPress. Empty = no link."
+
+#: includes/class-advk-settings.php:386
+msgid "Teilnahmebedingungen-Link"
+msgstr "Terms & conditions link"
+
+#: includes/class-advk-settings.php:389
+msgid "Ziel der „Teilnahmebedingungen“ im Einwilligungstext. Leer = kein Link."
+msgstr ""
+"Target of the “Terms & Conditions” link in the consent text. Empty = no link."
+
+#: includes/class-advk-settings.php:396
+msgid "Spam- & Cheat-Schutz"
+msgstr "Spam & cheat protection"
+
+#: includes/class-advk-settings.php:399
+msgid "Schutz aktiv"
+msgstr "Protection active"
+
+#: includes/class-advk-settings.php:401
+msgid "Honeypot-Feld und Zeit-Falle gegen Bots aktivieren"
+msgstr "Enable honeypot field and time trap against bots"
+
+#: includes/class-advk-settings.php:405
+msgid "Mindest-Ausfüllzeit"
+msgstr "Minimum fill-out time"
+
+#: includes/class-advk-settings.php:407
+msgid "Sekunden"
+msgstr "seconds"
+
+#: includes/class-advk-settings.php:408
+msgid "Absenden schneller als diese Zeit wird als Bot abgewiesen. 0 = aus."
+msgstr "Submitting faster than this is rejected as a bot. 0 = off."
+
+#: includes/class-advk-settings.php:412
+msgid "Rate-Limit pro IP"
+msgstr "Rate limit per IP"
+
+#: includes/class-advk-settings.php:414
+msgid "Teilnahmen pro Stunde"
+msgstr "entries per hour"
+
+#: includes/class-advk-settings.php:415
+msgid "Maximale Teilnahmen je IP-Adresse und Stunde. 0 = unbegrenzt."
+msgstr "Maximum entries per IP address and hour. 0 = unlimited."
+
+#: includes/class-advk-settings.php:422
+msgid "E-Mail-Bestätigung"
+msgstr "Email confirmation"
+
+#: includes/class-advk-settings.php:425
+msgid "Bestätigung senden"
+msgstr "Send confirmation"
+
+#: includes/class-advk-settings.php:426
+msgid "Teilnehmer nach Absenden per E-Mail bestätigen"
+msgstr "Confirm participants by email after submitting"
+
+#: includes/class-advk-settings.php:429
+msgid "Absendername"
+msgstr "Sender name"
+
+#: includes/class-advk-settings.php:432
+msgid "Erscheint als Absender der Plugin-E-Mails (statt „WordPress“)."
+msgstr "Appears as the sender of the plugin emails (instead of “WordPress”)."
+
+#: includes/class-advk-settings.php:436
+msgid "Absender-E-Mail"
+msgstr "Sender email"
+
+#: includes/class-advk-settings.php:439
+msgid "Am besten eine Adresse deiner Domain, damit Mails nicht im Spam landen."
+msgstr "Ideally an address on your own domain so emails don't end up in spam."
+
+#: includes/class-advk-settings.php:443 includes/class-advk-settings.php:522
+msgid "Betreff"
+msgstr "Subject"
+
+#: includes/class-advk-settings.php:447 includes/class-advk-settings.php:526
+msgid "Text"
+msgstr "Text"
+
+#: includes/class-advk-settings.php:450
+msgid "Platzhalter: {first} {last} {email} {day} {prize} {losnr} {sitename}"
+msgstr "Placeholders: {first} {last} {email} {day} {prize} {losnr} {sitename}"
+
+#: includes/class-advk-settings.php:454
+msgid "Admin-Benachrichtigung"
+msgstr "Admin notification"
+
+#: includes/class-advk-settings.php:455
+msgid "Bei jeder Teilnahme eine Mail an die Admin-Adresse senden"
+msgstr "Send an email to the admin address for every entry"
+
+#: includes/class-advk-settings.php:458
+msgid "Admin-Adresse"
+msgstr "Admin address"
+
+#: includes/class-advk-settings.php:465
+msgid "Newsletter-Anbindung"
+msgstr "Newsletter integration"
+
+#: includes/class-advk-settings.php:468 includes/class-advk-settings.php:512
+msgid "Aktiv"
+msgstr "Active"
+
+#: includes/class-advk-settings.php:469
+msgid ""
+"Opt-in im Teilnahmeformular anzeigen und Adressen an den Anbieter übergeben"
+msgstr "Show an opt-in in the entry form and hand addresses to the provider"
+
+#: includes/class-advk-settings.php:472
+msgid "Anbieter"
+msgstr "Provider"
+
+#: includes/class-advk-settings.php:477
+msgid "— keiner —"
+msgstr "— none —"
+
+#: includes/class-advk-settings.php:490
+msgid "API-Schlüssel / Token"
+msgstr "API key / token"
+
+#: includes/class-advk-settings.php:494
+msgid "Listen-ID / Gruppen-ID"
+msgstr "List ID / group ID"
+
+#: includes/class-advk-settings.php:498
+msgid "Double-Opt-in"
+msgstr "Double opt-in"
+
+#: includes/class-advk-settings.php:499
+msgid "Bestätigungsmail durch den Anbieter senden lassen (empfohlen)"
+msgstr "Have the provider send a confirmation email (recommended)"
+
+#: includes/class-advk-settings.php:502 includes/class-advk-settings.php:518
+msgid "Text der Checkbox"
+msgstr "Checkbox text"
+
+#: includes/class-advk-settings.php:509
+msgid "Erinnerungs-E-Mail"
+msgstr "Reminder email"
+
+#: includes/class-advk-settings.php:514
+msgid "Opt-in anzeigen und täglich (per WP-Cron) an ein neues Türchen erinnern"
+msgstr ""
+"Show an opt-in and send a daily reminder (via WP-Cron) about a new door"
+
+#: includes/class-advk-settings.php:529
+msgid ""
+"Platzhalter: {first} {day} {prize} {sitename}. Ein Abmelde-Link wird "
+"automatisch angehängt."
+msgstr ""
+"Placeholders: {first} {day} {prize} {sitename}. An unsubscribe link is "
+"appended automatically."
+
+#: includes/class-advk-settings.php:536
+msgid "Einladen & Empfehlen"
+msgstr "Invite & refer"
+
+#: includes/class-advk-settings.php:539
+msgid "Referral aktiv"
+msgstr "Referral active"
+
+#: includes/class-advk-settings.php:541
+msgid ""
+"Teilnehmern nach dem Mitmachen einen persönlichen Einladungslink anzeigen"
+msgstr "Show participants a personal invitation link after taking part"
+
+#: includes/class-advk-settings.php:542
+msgid ""
+"Eingeladene Freunde zählen als Empfehlungen und erscheinen in der Auswertung."
+msgstr "Invited friends count as referrals and appear in the evaluation."
+
+#: includes/class-advk-settings.php:549 includes/class-advk-winners.php:25
+#: includes/class-advk-winners.php:26
+msgid "Auslosung"
+msgstr "Draw"
+
+#: includes/class-advk-settings.php:552
+msgid "Standard-Pool"
+msgstr "Default pool"
+
+#: includes/class-advk-settings.php:553
+msgid "Standardmäßig nur aus Teilnehmern mit allen richtigen Antworten ziehen"
+msgstr ""
+"By default, draw only from participants who answered everything correctly"
+
+#: includes/class-advk-settings.php:562
+msgid "Verwendung"
+msgstr "Usage"
+
+#: includes/class-advk-settings.php:563
+msgid "Füge den Kalender mit folgendem Shortcode in eine Seite ein:"
+msgstr "Add the calendar to a page with the following shortcode:"
+
+#: includes/class-advk-settings.php:565
+msgid "Optionale Attribute überschreiben die Einstellungen pro Seite, z. B.:"
+msgstr "Optional attributes override the settings per page, e.g.:"
+
+#: includes/class-advk-settings.php:572
+msgid "Live-Vorschau"
+msgstr "Live preview"
+
+#: includes/class-advk-settings.php:573
+msgid ""
+"Aktualisiert sich sofort bei Änderungen an Theme, Farben, Layout und Texten. "
+"Speichern nicht vergessen."
+msgstr ""
+"Updates instantly when you change the theme, colors, layout and texts. Don't "
+"forget to save."
+
+#: includes/class-advk-shortcode.php:186
+#, php-format
+msgid ""
+"Ich akzeptiere die %1$sTeilnahmebedingungen%2$s und die "
+"%3$sDatenschutzerklärung%4$s. Meine Daten werden ausschließlich zur "
+"Gewinnabwicklung verwendet."
+msgstr ""
+"I accept the %1$sterms and conditions%2$s and the %3$sprivacy policy%4$s. My "
+"data will be used exclusively to process the giveaway."
+
+#: includes/class-advk-shortcode.php:190
+#, php-format
+msgid " von %s Türchen gespielt"
+msgstr " of %s doors played"
+
+#: includes/class-advk-shortcode.php:192
+#, php-format
+msgid "🔥 Serie: %s"
+msgstr "🔥 Streak: %s"
+
+#: includes/class-advk-shortcode.php:193
+msgid "Stark! Du hast alle Türchen gespielt."
+msgstr "Awesome! You've played every door."
+
+#: includes/class-advk-shortcode.php:194
+msgid "Nächstes Türchen in "
+msgstr "Next door in "
+
+#: includes/class-advk-shortcode.php:196
+#, php-format
+msgid "Türchen %s öffnen"
+msgstr "Open door %s"
+
+#: includes/class-advk-shortcode.php:198
+#, php-format
+msgid "Türchen %s — noch geschlossen"
+msgstr "Door %s — still closed"
+
+#: includes/class-advk-shortcode.php:199
+msgid "Heute"
+msgstr "Today"
+
+#: includes/class-advk-shortcode.php:200
+msgid "Dezember"
+msgstr "December"
+
+#: includes/class-advk-shortcode.php:203
+msgid "Bitte Vornamen angeben."
+msgstr "Please enter your first name."
+
+#: includes/class-advk-shortcode.php:204
+msgid "Bitte Nachnamen angeben."
+msgstr "Please enter your last name."
+
+#: includes/class-advk-shortcode.php:205
+msgid "Bitte gültige E-Mail angeben."
+msgstr "Please enter a valid email address."
+
+#: includes/class-advk-shortcode.php:206
+msgid "Bitte Datenschutz bestätigen."
+msgstr "Please accept the privacy policy."
+
+#: includes/class-advk-shortcode.php:207
+msgid "Es ist ein Fehler aufgetreten. Bitte versuche es erneut."
+msgstr "An error occurred. Please try again."
+
+#: includes/class-advk-shortcode.php:208
+msgid "Verbindungsfehler. Bitte versuche es erneut."
+msgstr "Connection error. Please try again."
+
+#: includes/class-advk-shortcode.php:212
+#, php-format
+msgid "Frage %1$s von %2$s"
+msgstr "Question %1$s of %2$s"
+
+#: includes/class-advk-shortcode.php:213
+msgid "Mitmachen"
+msgstr "Take part"
+
+#: includes/class-advk-shortcode.php:214
+msgid "Quizfrage"
+msgstr "Quiz question"
+
+#: includes/class-advk-shortcode.php:215
+msgid "Wähle deine Antwort und tippe auf „Weiter“."
+msgstr "Choose your answer and tap “Next”."
+
+#: includes/class-advk-shortcode.php:216
+msgid "Beantworte alle Fragen"
+msgstr "Answer all questions"
+
+#: includes/class-advk-shortcode.php:217
+msgid "Wähle bei jeder Frage eine Antwort."
+msgstr "Choose an answer for each question."
+
+#: includes/class-advk-shortcode.php:220
+msgid "Heutiger Partner"
+msgstr "Today's partner"
+
+#: includes/class-advk-shortcode.php:221
+msgid "Präsentiert von …"
+msgstr "Presented by …"
+
+#: includes/class-advk-shortcode.php:223
+#, php-format
+msgid "Logo · %s"
+msgstr "Logo · %s"
+
+#: includes/class-advk-shortcode.php:224
+msgid "Heute zu gewinnen"
+msgstr "Win today"
+
+#: includes/class-advk-shortcode.php:227
+msgid "Der Gewinn"
+msgstr "The prize"
+
+#: includes/class-advk-shortcode.php:229
+#, php-format
+msgid "Gewinn-Foto · %s"
+msgstr "Prize photo · %s"
+
+#: includes/class-advk-shortcode.php:231
+#, php-format
+msgid "Warenwert %s"
+msgstr "Retail value %s"
+
+#: includes/class-advk-shortcode.php:234
+msgid "Optionaler Schritt"
+msgstr "Optional step"
+
+#: includes/class-advk-shortcode.php:236
+#, php-format
+msgid "Folge %s"
+msgstr "Follow %s"
+
+#: includes/class-advk-shortcode.php:237
+msgid ""
+"Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung "
+"für die Teilnahme."
+msgstr ""
+"Stay up to date — following is voluntary and not required to take part."
+
+#: includes/class-advk-shortcode.php:238
+msgid "Profil öffnen ↗"
+msgstr "Open profile ↗"
+
+#: includes/class-advk-shortcode.php:239
+msgid "Du folgst jetzt"
+msgstr "You're now following"
+
+#: includes/class-advk-shortcode.php:240
+msgid "Folge ich ✓"
+msgstr "Following ✓"
+
+#: includes/class-advk-shortcode.php:241
+msgid "Folgen"
+msgstr "Follow"
+
+#: includes/class-advk-shortcode.php:242
+msgid "Du kannst diesen Schritt einfach überspringen."
+msgstr "You can simply skip this step."
+
+#: includes/class-advk-shortcode.php:245
+msgid "Letzter Schritt"
+msgstr "Last step"
+
+#: includes/class-advk-shortcode.php:246
+msgid "Deine Teilnahme"
+msgstr "Your entry"
+
+#: includes/class-advk-shortcode.php:247
+msgid "Damit wir dich im Gewinnfall benachrichtigen können."
+msgstr "So we can notify you if you win."
+
+#: includes/class-advk-shortcode.php:250
+msgid "E-Mail-Adresse"
+msgstr "Email address"
+
+#: includes/class-advk-shortcode.php:251
+msgid "Maria"
+msgstr "Mary"
+
+#: includes/class-advk-shortcode.php:252
+msgid "Muster"
+msgstr "Sample"
+
+#: includes/class-advk-shortcode.php:253
+msgid "maria@beispiel.de"
+msgstr "mary@example.com"
+
+#: includes/class-advk-shortcode.php:254
+msgid "Bitte dieses Feld leer lassen"
+msgstr "Please leave this field empty"
+
+#: includes/class-advk-shortcode.php:256
+msgid "Newsletter abonnieren."
+msgstr "Subscribe to the newsletter."
+
+#: includes/class-advk-shortcode.php:257
+msgid "Erinnere mich an neue Türchen."
+msgstr "Remind me about new doors."
+
+#: includes/class-advk-shortcode.php:260
+msgid "Du bist dabei!"
+msgstr "You're in!"
+
+#: includes/class-advk-shortcode.php:262
+#, php-format
+msgid ""
+"Vielen Dank für deine Teilnahme an Türchen %1$s. Wir drücken die Daumen für "
+"den %2$s."
+msgstr ""
+"Thank you for entering door %1$s. We're keeping our fingers crossed for the "
+"%2$s."
+
+#: includes/class-advk-shortcode.php:263
+msgid "Deine Los-Nummer"
+msgstr "Your ticket number"
+
+#: includes/class-advk-shortcode.php:265
+#, php-format
+msgid "Eine Bestätigung haben wir an %s gesendet."
+msgstr "We've sent a confirmation to %s."
+
+#: includes/class-advk-shortcode.php:266
+msgid "deine E-Mail"
+msgstr "your email"
+
+#: includes/class-advk-shortcode.php:267
+msgid "Kopieren"
+msgstr "Copy"
+
+#: includes/class-advk-shortcode.php:268
+msgid "Kopiert ✓"
+msgstr "Copied ✓"
+
+#: includes/class-advk-shortcode.php:269
+msgid "Freunde einladen"
+msgstr "Invite friends"
+
+#: includes/class-advk-shortcode.php:270
+msgid ""
+"Teile deinen persönlichen Link — jede Teilnahme über deinen Link zählt als "
+"Empfehlung."
+msgstr ""
+"Share your personal link — every entry via your link counts as a referral."
+
+#: includes/class-advk-shortcode.php:273
+msgid "Zum Kalender"
+msgstr "To the calendar"
+
+#: includes/class-advk-shortcode.php:274
+msgid "Zurück"
+msgstr "Back"
+
+#: includes/class-advk-shortcode.php:275
+msgid "Überspringen"
+msgstr "Skip"
+
+#: includes/class-advk-shortcode.php:276
+msgid "Senden …"
+msgstr "Sending …"
+
+#: includes/class-advk-shortcode.php:277
+msgid "Jetzt teilnehmen"
+msgstr "Enter now"
+
+#: includes/class-advk-shortcode.php:278
+msgid "Weiter"
+msgstr "Next"
+
+#: includes/class-advk-shortcode.php:279
+msgid "Schließen"
+msgstr "Close"
+
+#: includes/class-advk-winners.php:52
+msgid "Bitte ein Türchen wählen."
+msgstr "Please choose a door."
+
+#: includes/class-advk-winners.php:58
+#, php-format
+msgid "Keine passenden Teilnahmen für Tag %d."
+msgstr "No matching entries for day %d."
+
+#: includes/class-advk-winners.php:64
+#, php-format
+msgid "Gewinner für Tag %2$d: %1$s (%3$s)"
+msgstr "Winner for day %2$d: %1$s (%3$s)"
+
+#: includes/class-advk-winners.php:83
+msgid "Als Gewinner markiert."
+msgstr "Marked as winner."
+
+#: includes/class-advk-winners.php:83
+msgid "Gewinner-Markierung entfernt."
+msgstr "Winner marking removed."
+
+#: includes/class-advk-winners.php:97
+#, php-format
+msgid "Gewinner für Tag %d zurückgesetzt."
+msgstr "Winner for day %d reset."
+
+#: includes/class-advk-winners.php:98
+msgid "Alle Gewinner zurückgesetzt."
+msgstr "All winners reset."
+
+#: includes/class-advk-winners.php:132
+msgid "Gewinner-Auslosung"
+msgstr "Winner draw"
+
+#: includes/class-advk-winners.php:139
+msgid "Gewinner ziehen"
+msgstr "Draw winner"
+
+#: includes/class-advk-winners.php:144
+msgid "Türchen:"
+msgstr "Door:"
+
+#: includes/class-advk-winners.php:151
+msgid "Nur Teilnehmer mit allen richtigen Antworten"
+msgstr "Only participants who answered everything correctly"
+
+#: includes/class-advk-winners.php:152
+msgid "Zufällig ziehen"
+msgstr "Draw at random"
+
+#: includes/class-advk-winners.php:158
+msgid "Gewinnerliste"
+msgstr "Winner list"
+
+#: includes/class-advk-winners.php:179
+msgid "Ergebnis"
+msgstr "Result"
+
+#: includes/class-advk-winners.php:186
+msgid "Noch keine Gewinner gezogen."
+msgstr "No winners drawn yet."
+
+#: includes/class-advk-winners.php:210
+msgid "Wirklich alle Gewinner-Markierungen zurücksetzen?"
+msgstr "Really reset all winner markings?"
+
+#: includes/class-advk-winners.php:218
+#, php-format
+msgid "Gewinner für Tag %d zurücksetzen"
+msgstr "Reset winner for day %d"
+
+#: includes/class-advk-winners.php:219
+msgid "Alle Gewinner zurücksetzen"
+msgstr "Reset all winners"
+
+#: blocks/adventura/block.js:21
+msgid "Standard (Einstellungen)"
+msgstr "Default (settings)"
+
+#: blocks/adventura/block.js:50
+msgid "Raster"
+msgstr "Grid"
+
+#: blocks/adventura/block.js:51
+msgid "Versetzt (Szene)"
+msgstr "Staggered (scene)"
+
+#: blocks/adventura/block.js:54
+msgid "Kachel"
+msgstr "Tile"
+
+#: blocks/adventura/block.js:55
+msgid "Kreis"
+msgstr "Circle"
+
+#: blocks/adventura/block.js:56
+msgid "Geschenk"
+msgstr "Gift"
+
+#: blocks/adventura/block.js:59
+msgid "Geführt"
+msgstr "Guided"
+
+#: blocks/adventura/block.js:60
+msgid "Eine Seite"
+msgstr "Single page"
+
+#: blocks/adventura/block.js:64
+msgid "Theme"
+msgstr "Theme"
+
+#: blocks/adventura/block.js:65 blocks/adventura/block.js:80
+msgid "Layout"
+msgstr "Layout"
+
+#: blocks/adventura/block.js:67
+msgid "Quiz"
+msgstr "Quiz"
+
+#: blocks/adventura/block.js:93
+msgid ""
+"Der interaktive Kalender mit 24 Türchen wird auf der veröffentlichten Seite "
+"angezeigt. Darstellung in der Seitenleiste anpassen."
+msgstr ""
+"The interactive calendar with 24 doors is shown on the published page. "
+"Adjust the appearance in the sidebar."

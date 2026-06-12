@@ -1,0 +1,16 @@
+/* Adventura — door (advk_door) edit meta box styling. */
+.advk-field { margin: 0 0 16px; }
+.advk-field label.advk-label { display:block; font-weight:600; margin-bottom:4px; }
+.advk-field input[type=text], .advk-field input[type=number], .advk-field textarea { width:100%; }
+.advk-field textarea { min-height:60px; }
+.advk-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.advk-social-list label { display:inline-block; margin:0 16px 6px 0; }
+.advk-social-row { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.advk-social-check { flex:0 0 130px; margin:0 !important; }
+.advk-social-url { flex:1; }
+.advk-q { border:1px solid #dcdcde; border-radius:6px; padding:14px; margin-bottom:14px; background:#fff; }
+.advk-q h4 { margin:0 0 10px; }
+.advk-opt-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.advk-opt-row input[type=text] { flex:1; }
+.advk-opt-row .advk-correct { white-space:nowrap; }
+.advk-media-prev img { max-width:160px; height:auto; display:block; margin:6px 0; border:1px solid #dcdcde; border-radius:4px; }

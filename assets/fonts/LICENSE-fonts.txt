@@ -1,0 +1,24 @@
+Bundled webfonts
+================
+
+This plugin ships two webfonts locally so that no requests are made to
+Google servers (DSGVO / GDPR friendly and WordPress.org compliant).
+
+1) Hanken Grotesk
+   File: hanken-grotesk-latin.woff2 (latin subset, variable weight 400–700)
+   Copyright: Alfredo Marco Pradil
+   License: SIL Open Font License, Version 1.1
+   https://fonts.google.com/specimen/Hanken+Grotesk/about
+
+2) Bricolage Grotesque
+   File: bricolage-grotesque-latin.woff2 (latin subset, variable weight 400–800)
+   Copyright: Mathieu Triay
+   License: SIL Open Font License, Version 1.1
+   https://fonts.google.com/specimen/Bricolage+Grotesque/about
+
+Both fonts are licensed under the SIL Open Font License, Version 1.1, which
+is GPL-compatible. The full license text is available at:
+https://openfontlicense.org/
+
+The font files were subset to the latin character range and converted to
+WOFF2 by the Google Fonts service.
