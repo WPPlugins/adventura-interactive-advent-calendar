@@ -352,7 +352,18 @@
 				grid.appendChild( h( 'div', { class: 'door-wrap' }, makeDoor( d ) ) );
 			} );
 
-			root.appendChild( h( 'div', { class: 'cal-shell' }, head, grid ) );
+			var shellChildren = [ head, grid ];
+			if ( settings.credit ) {
+				shellChildren.push( h( 'div', { class: 'cal-credit' },
+					h( 'a', {
+						class: 'cal-credit-link',
+						href: 'https://dimendia.de/apps.html',
+						target: '_blank',
+						rel: 'noopener nofollow'
+					}, 'Adventura Plugin by DIMENDIA' )
+				) );
+			}
+			root.appendChild( h.apply( null, [ 'div', { class: 'cal-shell' } ].concat( shellChildren ) ) );
 		}
 
 		function makeDoor( d ) {
@@ -360,13 +371,17 @@
 			var done = completed.has( d.day );
 			var locked = state === 'future';
 			var doorStyle = settings.doorStyle || 'classic';
-			var cls = 'door door--' + doorStyle + ' state--' + state + ( done ? ' is-done' : '' );
+			var hasImg = !! ( d.image && String( d.image ).length );
+			var cls = 'door door--' + doorStyle + ( hasImg ? ' door--custom' : '' ) + ' state--' + state + ( done ? ' is-done' : '' );
 
-			var face = h( 'span', { class: 'door-face' } );
-			if ( done && doorStyle !== 'ornament' ) {
+			var face = h( 'span', {
+				class: 'door-face',
+				style: hasImg ? ( 'background-image:url("' + encodeURI( d.image ) + '")' ) : null
+			} );
+			if ( ! hasImg && done && doorStyle !== 'ornament' ) {
 				face.appendChild( h( 'span', { class: 'topbar' } ) );
 			}
-			if ( doorStyle === 'gift' && ! locked ) {
+			if ( ! hasImg && doorStyle === 'gift' && ! locked ) {
 				face.appendChild( h( 'span', { class: 'gift-v' } ) );
 				face.appendChild( h( 'span', { class: 'gift-h' } ) );
 			}
@@ -445,18 +460,32 @@
 				.toUpperCase().replace( /[^A-Z0-9]/g, '' ).slice( 0, 20 );
 		} catch ( err ) { inboundRef = ''; }
 
+		// Render the pop-up as a top-level portal on <body> so it always sits
+		// above the whole page. Appending it inside the calendar container makes
+		// position:fixed relative to the nearest transformed/filtered ancestor
+		// (common in themes: sticky headers, animations), which clips the top of
+		// the panel. The portal is a fresh .advk-app clone so the scoped CSS and
+		// the theme variables still apply.
+		var portal = document.createElement( 'div' );
+		portal.className = 'advk-app advk-portal';
+		var themeAttr = appEl.getAttribute( 'data-theme' );
+		if ( themeAttr ) { portal.setAttribute( 'data-theme', themeAttr ); }
+		var styleAttr = appEl.getAttribute( 'style' );
+		if ( styleAttr ) { portal.setAttribute( 'style', styleAttr ); }
+
 		var overlay = h( 'div', { class: 'flow-overlay', onClick: function ( e ) {
 			if ( e.target === overlay ) { close(); }
 		} } );
 		var panel = h( 'div', { class: 'flow-panel', role: 'dialog', 'aria-modal': 'true' } );
 		overlay.appendChild( panel );
-		appEl.appendChild( overlay );
+		portal.appendChild( overlay );
+		document.body.appendChild( portal );
 		document.addEventListener( 'keydown', onKey );
 
 		function onKey( e ) { if ( e.key === 'Escape' ) { close(); } }
 		function close() {
 			document.removeEventListener( 'keydown', onKey );
-			if ( overlay.parentNode ) { overlay.parentNode.removeChild( overlay ); }
+			if ( portal.parentNode ) { portal.parentNode.removeChild( portal ); }
 		}
 
 		function errors() {

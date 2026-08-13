@@ -159,7 +159,7 @@ class ADVK_Reminders {
 		}
 
 		$sitename = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
-		$headers  = ADVK_Emails::mail_headers( $opts );
+		$headers  = ADVK_Emails::mail_headers( $opts, true );
 		$subject_tpl = isset( $opts['reminder_subject'] ) ? $opts['reminder_subject'] : '';
 		$body_tpl    = isset( $opts['reminder_body'] ) ? $opts['reminder_body'] : '';
 
@@ -176,9 +176,12 @@ class ADVK_Reminders {
 			);
 			$subject = strtr( $subject_tpl, $repl );
 			$body    = strtr( $body_tpl, $repl );
-			$body   .= "\n\n" . __( 'Keine Erinnerungen mehr erhalten:', 'adventura-interactive-advent-calendar' ) . ' ' . $this->unsubscribe_url( $sub['token'] );
 
-			wp_mail( $email, $subject, $body, $headers );
+			$unsub  = '<a href="' . esc_url( $this->unsubscribe_url( $sub['token'] ) ) . '" style="color:#b7ada2;">'
+				. esc_html__( 'Keine Erinnerungen mehr erhalten', 'adventura-interactive-advent-calendar' ) . '</a>';
+			$html   = ADVK_Emails::html_wrap( $subject, $body, $opts, $unsub );
+
+			wp_mail( $email, $subject, $html, $headers );
 		}
 	}
 }

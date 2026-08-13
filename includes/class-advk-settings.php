@@ -30,6 +30,9 @@ class ADVK_Settings {
 			'theme'          => 'beere',
 			'layout'         => 'grid',
 			'door_style'     => 'classic',
+			'grid_columns'   => 6,
+			'calendar_width' => 'normal',
+			'credit_badge'   => 0,
 			'quiz_mode'      => 'guided',
 			// Effects.
 			'celebrate_sound'  => 0,
@@ -137,6 +140,14 @@ class ADVK_Settings {
 		$styles            = array( 'classic', 'ornament', 'gift' );
 		$out['door_style'] = in_array( $input['door_style'] ?? '', $styles, true ) ? $input['door_style'] : $d['door_style'];
 
+		$cols                = (int) ( $input['grid_columns'] ?? $d['grid_columns'] );
+		$out['grid_columns'] = in_array( $cols, array( 3, 4, 6, 8 ), true ) ? $cols : $d['grid_columns'];
+
+		$widths                = array( 'compact', 'normal', 'wide', 'full' );
+		$out['calendar_width'] = in_array( $input['calendar_width'] ?? '', $widths, true ) ? $input['calendar_width'] : $d['calendar_width'];
+
+		$out['credit_badge'] = empty( $input['credit_badge'] ) ? 0 : 1;
+
 		$modes             = array( 'guided', 'single' );
 		$out['quiz_mode']  = in_array( $input['quiz_mode'] ?? '', $modes, true ) ? $input['quiz_mode'] : $d['quiz_mode'];
 
@@ -219,6 +230,8 @@ class ADVK_Settings {
 		$theme_opts  = array( 'beere' => 'Beere', 'tanne' => 'Tanne', 'amber' => 'Amber', 'custom' => 'Eigene Farben' );
 		$layout_opts = array( 'grid' => 'Raster', 'scene' => 'Versetzt (Szene)' );
 		$door_opts   = array( 'classic' => 'Kachel', 'ornament' => 'Kreis', 'gift' => 'Geschenk' );
+		$cols_opts   = array( 3 => '3 pro Reihe', 4 => '4 pro Reihe', 6 => '6 pro Reihe', 8 => '8 pro Reihe' );
+		$width_opts  = array( 'compact' => 'Kompakt', 'normal' => 'Normal', 'wide' => 'Breit', 'full' => 'Volle Breite' );
 		$quiz_opts   = array( 'guided' => 'Geführt (eine Frage pro Schritt)', 'single' => 'Eine Seite (alle Fragen)' );
 		?>
 		<div class="wrap advk-wrap advk-settings-layout">
@@ -261,6 +274,35 @@ class ADVK_Settings {
 										<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $o['door_style'], $k ); ?>><?php echo esc_html( $label ); ?></option>
 									<?php endforeach; ?>
 								</select>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_grid_columns"><?php esc_html_e( 'Türchen pro Reihe', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<select id="advk_grid_columns" name="<?php echo esc_attr( $this->name( 'grid_columns' ) ); ?>">
+									<?php foreach ( $cols_opts as $k => $label ) : ?>
+										<option value="<?php echo esc_attr( $k ); ?>" <?php selected( (int) $o['grid_columns'], $k ); ?>><?php echo esc_html( $label ); ?></option>
+									<?php endforeach; ?>
+								</select>
+								<p class="description"><?php esc_html_e( 'Auf Mobilgeräten werden es automatisch weniger, damit die Türchen nicht zu klein werden.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_calendar_width"><?php esc_html_e( 'Kalenderbreite', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<select id="advk_calendar_width" name="<?php echo esc_attr( $this->name( 'calendar_width' ) ); ?>">
+									<?php foreach ( $width_opts as $k => $label ) : ?>
+										<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $o['calendar_width'], $k ); ?>><?php echo esc_html( $label ); ?></option>
+									<?php endforeach; ?>
+								</select>
+								<p class="description"><?php esc_html_e( 'Wie breit der Kalender auf der Seite maximal dargestellt wird.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Plugin-Badge', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td>
+								<label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'credit_badge' ) ); ?>" value="1" <?php checked( $o['credit_badge'], 1 ); ?> /> <?php esc_html_e( 'Kleinen Hinweis „Adventura Plugin by DIMENDIA“ unter dem Kalender anzeigen (verlinkt auf dimendia.de)', 'adventura-interactive-advent-calendar' ); ?></label>
+								<p class="description"><?php esc_html_e( 'Optional. Standardmäßig aus, aber super hilfreich für den Entwickler dieses kostenlosen Plugins.', 'adventura-interactive-advent-calendar' ); ?></p>
 							</td>
 						</tr>
 						<tr>

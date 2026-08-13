@@ -80,6 +80,8 @@
 	function buildDoors( layout, doorStyle ) {
 		var wrap = document.createElement( 'div' );
 		wrap.className = 'advk-pv-grid' + ( 'scene' === layout ? ' is-scene' : '' );
+		var cols = parseInt( val( 'grid_columns', '6' ), 10 ) || 6;
+		wrap.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
 		var today = 12;
 		for ( var d = 1; d <= 24; d++ ) {
 			var door = document.createElement( 'div' );
@@ -136,7 +138,7 @@
 	}
 
 	// Re-render on any relevant field change.
-	var keys = [ 'theme', 'layout', 'door_style', 'custom_accent', 'custom_accent2', 'custom_bg', 'custom_ink', 'year', 'eyebrow', 'title_line1', 'title_line2', 'subtitle' ];
+	var keys = [ 'theme', 'layout', 'door_style', 'grid_columns', 'calendar_width', 'custom_accent', 'custom_accent2', 'custom_bg', 'custom_ink', 'year', 'eyebrow', 'title_line1', 'title_line2', 'subtitle' ];
 	keys.forEach( function ( key ) {
 		var el = field( key );
 		if ( ! el ) {

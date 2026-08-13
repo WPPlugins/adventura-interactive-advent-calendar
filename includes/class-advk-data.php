@@ -288,6 +288,7 @@ class ADVK_Data {
 				'value'       => $d['value'],
 				'logo'        => '',
 				'prizeImage'  => '',
+				'image'       => '',
 				'social'      => $d['social'],
 				'socialUrls'  => array(),
 				'quiz'        => array( $d['q'], $festive[ $i % count( $festive ) ] ),
@@ -392,6 +393,7 @@ class ADVK_Data {
 
 		$logo_id  = (int) get_post_meta( $post->ID, '_advk_logo_id', true );
 		$prize_id = (int) get_post_meta( $post->ID, '_advk_prize_image_id', true );
+		$door_id  = (int) get_post_meta( $post->ID, '_advk_door_image_id', true );
 
 		return array(
 			'day'         => $day,
@@ -402,6 +404,7 @@ class ADVK_Data {
 			'value'       => (string) get_post_meta( $post->ID, '_advk_value', true ),
 			'logo'        => $logo_id ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '',
 			'prizeImage'  => $prize_id ? (string) wp_get_attachment_image_url( $prize_id, 'large' ) : '',
+			'image'       => $door_id ? (string) wp_get_attachment_image_url( $door_id, 'medium' ) : '',
 			'social'      => array_values( array_intersect( $social, self::social_keys() ) ),
 			'socialUrls'  => $social_urls,
 			'quiz'        => $quiz,

@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,14 @@ with its own terms and privacy policy; please review them before enabling:
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.1.0 =
+* New: choose how many doors per row (3, 4, 6 or 8) in the settings.
+* New: calendar width option (compact, normal, wide, full).
+* New: upload a custom image per door, used as the closed door tile with the day number on top.
+* Improved: door pop-ups now open above the whole page (no longer clipped by sticky headers or themes using CSS transforms) and always show their header and footer; only the content scrolls when there is a lot of text.
+* Improved: confirmation and reminder e-mails are now sent as styled HTML mails.
+* New: optional "Adventura Plugin by DIMENDIA" credit badge under the calendar (off by default).
 
 = 1.0.0 =
 * First public release.

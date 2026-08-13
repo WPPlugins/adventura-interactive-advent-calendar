@@ -42,12 +42,13 @@ class ADVK_Emails {
 			'{sitename}' => $sitename,
 		);
 
-		// Participant confirmation.
+		// Participant confirmation (sent as a styled HTML mail).
 		if ( ! empty( $opts['email_enabled'] ) && is_email( $email ) ) {
 			$subject = strtr( (string) $opts['email_subject'], $replace );
 			$body    = strtr( (string) $opts['email_body'], $replace );
 
-			wp_mail( $email, $subject, $body, $headers );
+			$html = self::html_wrap( $subject, $body, $opts );
+			wp_mail( $email, $subject, $html, self::mail_headers( $opts, true ) );
 		}
 
 		// Admin notification.
@@ -78,9 +79,10 @@ class ADVK_Emails {
 	 * name and admin address when the settings are empty.
 	 *
 	 * @param array $opts Plugin options.
+	 * @param bool  $html Whether the mail body is HTML.
 	 * @return string[]
 	 */
-	public static function mail_headers( $opts ) {
+	public static function mail_headers( $opts, $html = false ) {
 		$name = isset( $opts['email_from_name'] ) ? trim( (string) $opts['email_from_name'] ) : '';
 		if ( '' === $name ) {
 			$name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
@@ -89,11 +91,70 @@ class ADVK_Emails {
 		if ( ! is_email( $from ) ) {
 			$from = get_option( 'admin_email' );
 		}
-		$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
+		$type    = $html ? 'text/html' : 'text/plain';
+		$headers = array( 'Content-Type: ' . $type . '; charset=UTF-8' );
 		if ( is_email( $from ) ) {
 			$headers[] = sprintf( 'From: %s <%s>', $name, $from );
 		}
 		return $headers;
+	}
+
+	/**
+	 * Accent colour for the e-mail header, derived from the active theme (or the
+	 * custom accent when the custom palette is in use).
+	 *
+	 * @param array $opts Plugin options.
+	 * @return string Hex colour.
+	 */
+	private static function brand_accent( $opts ) {
+		$theme = isset( $opts['theme'] ) ? (string) $opts['theme'] : 'beere';
+		if ( 'custom' === $theme ) {
+			$hex = sanitize_hex_color( (string) ( $opts['custom_accent'] ?? '' ) );
+			if ( $hex ) {
+				return $hex;
+			}
+		}
+		$map = array(
+			'beere' => '#b4452e',
+			'tanne' => '#2f6b4f',
+			'amber' => '#b5701f',
+		);
+		return isset( $map[ $theme ] ) ? $map[ $theme ] : '#b4452e';
+	}
+
+	/**
+	 * Wrap a plain-text mail body in a simple, mail-client-safe HTML shell
+	 * (inline styles, table layout) branded with the site name and accent
+	 * colour. The plain text is escaped and its line breaks are preserved.
+	 *
+	 * @param string $heading     Headline (usually the subject line).
+	 * @param string $text        Plain-text body with {placeholders} already replaced.
+	 * @param array  $opts        Plugin options.
+	 * @param string $footer_html Optional trusted HTML appended in the footer (e.g. an unsubscribe link).
+	 * @return string HTML document body.
+	 */
+	public static function html_wrap( $heading, $text, $opts, $footer_html = '' ) {
+		$accent   = self::brand_accent( $opts );
+		$sitename = esc_html( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$body     = wpautop( esc_html( (string) $text ) );
+		$heading  = esc_html( (string) $heading );
+
+		$footer = $sitename;
+		if ( '' !== $footer_html ) {
+			$footer .= '<br><span style="color:#b7ada2;">' . $footer_html . '</span>';
+		}
+
+		$html  = '<div style="margin:0;padding:24px 12px;background:#f4ede3;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">';
+		$html .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;">';
+		$html .= '<tr><td style="background:' . esc_attr( $accent ) . ';border-radius:16px 16px 0 0;padding:22px 30px;color:#ffffff;font-size:17px;font-weight:700;letter-spacing:.2px;">' . $sitename . '</td></tr>';
+		$html .= '<tr><td style="background:#ffffff;padding:30px;">';
+		$html .= '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2a211c;">' . $heading . '</h1>';
+		$html .= '<div style="font-size:15px;line-height:1.65;color:#4a4038;">' . $body . '</div>';
+		$html .= '</td></tr>';
+		$html .= '<tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:18px 30px;border-top:1px solid #eee6da;color:#9a8f85;font-size:12px;line-height:1.6;">' . $footer . '</td></tr>';
+		$html .= '</table></div>';
+
+		return $html;
 	}
 
 	/**

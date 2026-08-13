@@ -100,6 +100,7 @@ class ADVK_Doors_CPT {
 		$quiz         = is_array( $quiz ) ? $quiz : array();
 		$logo_id      = (int) get_post_meta( $post->ID, '_advk_logo_id', true );
 		$prize_id     = (int) get_post_meta( $post->ID, '_advk_prize_image_id', true );
+		$door_img_id  = (int) get_post_meta( $post->ID, '_advk_door_image_id', true );
 
 		// Ensure we always render exactly 2 question rows.
 		for ( $i = 0; $i < 2; $i++ ) {
@@ -154,6 +155,15 @@ class ADVK_Doors_CPT {
 				<button type="button" class="button advk-media-btn" data-target="advk_prize_image_id" data-prev="advk_prize_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
 				<button type="button" class="button-link advk-media-clear" data-target="advk_prize_image_id" data-prev="advk_prize_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
 			</div>
+		</div>
+
+		<div class="advk-field advk-media-prev">
+			<label class="advk-label"><?php esc_html_e( 'Eigene Türchen-Grafik (optional)', 'adventura-interactive-advent-calendar' ); ?></label>
+			<input type="hidden" name="advk_door_image_id" id="advk_door_image_id" value="<?php echo esc_attr( $door_img_id ); ?>" />
+			<div id="advk_door_image_prev"><?php if ( $door_img_id ) { echo wp_get_attachment_image( $door_img_id, 'medium' ); } ?></div>
+			<button type="button" class="button advk-media-btn" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+			<button type="button" class="button-link advk-media-clear" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+			<p class="description"><?php esc_html_e( 'Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
 		<div class="advk-field">
@@ -242,6 +252,7 @@ class ADVK_Doors_CPT {
 		update_post_meta( $post_id, '_advk_value', sanitize_text_field( wp_unslash( $_POST['advk_value'] ?? '' ) ) );
 		update_post_meta( $post_id, '_advk_logo_id', isset( $_POST['advk_logo_id'] ) ? (int) $_POST['advk_logo_id'] : 0 );
 		update_post_meta( $post_id, '_advk_prize_image_id', isset( $_POST['advk_prize_image_id'] ) ? (int) $_POST['advk_prize_image_id'] : 0 );
+		update_post_meta( $post_id, '_advk_door_image_id', isset( $_POST['advk_door_image_id'] ) ? (int) $_POST['advk_door_image_id'] : 0 );
 
 		// Social channels.
 		$allowed = ADVK_Data::social_keys();

@@ -50,6 +50,34 @@ class ADVK_Shortcode {
 	}
 
 	/**
+	 * Layout CSS custom properties (columns per row + calendar max-width) that
+	 * apply to every theme, not just the custom palette. Rendered inline on the
+	 * .advk-app wrapper so the frontend CSS can pick them up.
+	 *
+	 * @param array $opts Plugin options.
+	 * @return string Inline CSS (without the surrounding selector).
+	 */
+	private function layout_css_vars( $opts ) {
+		$cols = (int) ( $opts['grid_columns'] ?? 6 );
+		if ( ! in_array( $cols, array( 3, 4, 6, 8 ), true ) ) {
+			$cols = 6;
+		}
+		// Fewer columns on small screens so tiles never get too tiny.
+		$cols_m = min( $cols, 4 );
+
+		$widths = array(
+			'compact' => '820px',
+			'normal'  => '1060px',
+			'wide'    => '1320px',
+			'full'    => 'none',
+		);
+		$wkey = isset( $opts['calendar_width'] ) ? (string) $opts['calendar_width'] : 'normal';
+		$max  = isset( $widths[ $wkey ] ) ? $widths[ $wkey ] : $widths['normal'];
+
+		return '--advk-cols:' . $cols . ';--advk-cols-m:' . $cols_m . ';--advk-shell-max:' . $max;
+	}
+
+	/**
 	 * Strip the hidden `correct` index from quiz data before it reaches the
 	 * browser — participants never see which answer is right.
 	 *
@@ -85,6 +113,7 @@ class ADVK_Shortcode {
 				'value'       => $d['value'],
 				'logo'        => $d['logo'],
 				'prizeImage'  => $d['prizeImage'],
+				'image'       => isset( $d['image'] ) ? $d['image'] : '',
 				'social'      => $offered,
 				'socialUrls'  => $social_urls,
 				'quiz'        => $quiz,
@@ -138,6 +167,7 @@ class ADVK_Shortcode {
 					'label' => $opts['reminder_label'],
 				) : false,
 				'referral'  => ! empty( $opts['referral_enabled'] ),
+				'credit'    => ! empty( $opts['credit_badge'] ),
 			),
 			'i18n'     => self::ui_strings(),
 		);
@@ -146,13 +176,14 @@ class ADVK_Shortcode {
 		wp_enqueue_script( 'advk-frontend' );
 		wp_localize_script( 'advk-frontend', 'ADVK_DATA', $data );
 
-		$style_attr = '';
+		$vars = $this->layout_css_vars( $opts );
 		if ( 'custom' === $theme ) {
-			$vars = $this->custom_css_vars( $opts );
-			if ( '' !== $vars ) {
-				$style_attr = ' style="' . esc_attr( $vars ) . '"';
+			$color_vars = $this->custom_css_vars( $opts );
+			if ( '' !== $color_vars ) {
+				$vars .= ';' . $color_vars;
 			}
 		}
+		$style_attr = '' !== $vars ? ' style="' . esc_attr( $vars ) . '"' : '';
 
 		$html  = '<div class="advk-app" data-theme="' . esc_attr( $theme ) . '"' . $style_attr . '>';
 		$html .= '<div class="backdrop"></div>';
