@@ -17,6 +17,56 @@ class ADVK_Settings {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+		add_action( 'wp_ajax_advk_email_preview', array( $this, 'ajax_email_preview' ) );
+	}
+
+	/**
+	 * Render a live e-mail preview from the (possibly unsaved) form values, so
+	 * admins can check the design. Outputs a full HTML document for an iframe.
+	 */
+	public function ajax_email_preview() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( '', '', array( 'response' => 403 ) );
+		}
+		check_ajax_referer( 'advk_email_preview', 'nonce' );
+
+		$opts = self::get_options();
+		// Overlay the live form values that affect the design.
+		$opts['email_logo_id']     = isset( $_POST['email_logo_id'] ) ? (int) $_POST['email_logo_id'] : 0;
+		$opts['email_footer_text'] = isset( $_POST['email_footer_text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['email_footer_text'] ) ) : '';
+		$opts['theme']             = isset( $_POST['theme'] ) ? sanitize_text_field( wp_unslash( $_POST['theme'] ) ) : $opts['theme'];
+		$hex                       = isset( $_POST['custom_accent'] ) ? sanitize_hex_color( wp_unslash( $_POST['custom_accent'] ) ) : '';
+		if ( $hex ) {
+			$opts['custom_accent'] = $hex;
+		}
+
+		$which   = isset( $_POST['which'] ) ? sanitize_key( wp_unslash( $_POST['which'] ) ) : 'confirm';
+		$subject = isset( $_POST['subject'] ) ? sanitize_text_field( wp_unslash( $_POST['subject'] ) ) : '';
+		$body    = isset( $_POST['body'] ) ? sanitize_textarea_field( wp_unslash( $_POST['body'] ) ) : '';
+
+		$sitename = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$replace  = array(
+			'{first}'    => 'Maria',
+			'{last}'     => 'Muster',
+			'{day}'      => 6,
+			'{prize}'    => __( 'Wellness-Wochenende für 2', 'adventura-interactive-advent-calendar' ),
+			'{losnr}'    => 'ADV-06-4821',
+			'{sitename}' => $sitename,
+		);
+		$subject = strtr( $subject, $replace );
+		$body    = strtr( $body, $replace );
+
+		$footer_html = '';
+		if ( 'reminder' === $which ) {
+			$footer_html = '<a href="#" style="color:#a89f96;">' . esc_html__( 'Keine Erinnerungen mehr erhalten', 'adventura-interactive-advent-calendar' ) . '</a>';
+		}
+
+		$inner = ADVK_Emails::html_wrap( $subject, $body, $opts, $footer_html );
+
+		header( 'Content-Type: text/html; charset=utf-8' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html_wrap() escapes its inputs; this is a full document for an iframe.
+		echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;">' . $inner . '</body></html>';
+		wp_die();
 	}
 
 	/**
@@ -33,6 +83,9 @@ class ADVK_Settings {
 			'grid_columns'   => 6,
 			'calendar_width' => 'normal',
 			'credit_badge'   => 0,
+			'share_enabled'  => 1,
+			'share_image_id' => 0,
+			'share_image_url' => '',
 			'quiz_mode'      => 'guided',
 			// Effects.
 			'celebrate_sound'  => 0,
@@ -42,6 +95,15 @@ class ADVK_Settings {
 			'custom_accent2' => '#2f6b4f',
 			'custom_bg'      => '#f4ede3',
 			'custom_ink'     => '#2a211c',
+			// Calendar type: count, reveal logic and terminology (so the plugin
+			// works beyond December — e.g. an Easter calendar with 10 "nests").
+			'door_count'     => 24,
+			'reveal_mode'    => 'advent', // advent = December date; startdate = 1/day from start_date.
+			'start_date'     => '',
+			'item_singular'  => 'Türchen',
+			'item_plural'    => 'Türchen',
+			'period_label'   => 'Dezember',
+			'particles'      => 'none', // none | snow
 			// Texts / flow.
 			'today_override' => 12,
 			'year'           => (int) wp_date( 'Y' ),
@@ -58,7 +120,13 @@ class ADVK_Settings {
 			'spam_protection' => 1,
 			'spam_min_seconds' => 3,
 			'spam_rate_limit'  => 15,
+			// Cloudflare Turnstile (optional, privacy-friendly captcha).
+			'turnstile_enabled'    => 0,
+			'turnstile_site_key'   => '',
+			'turnstile_secret_key' => '',
 			// E-mail.
+			'email_logo_id'    => 0,
+			'email_footer_text' => '',
 			'email_enabled'  => 1,
 			'email_from_name'  => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'email_from_email' => get_option( 'admin_email' ),
@@ -75,6 +143,7 @@ class ADVK_Settings {
 			'newsletter_label'       => 'Ja, ich möchte den Newsletter erhalten.',
 			// Reminder.
 			'reminder_enabled' => 0,
+			'reminder_double_optin' => 1,
 			'reminder_label'   => 'Erinnere mich täglich an ein neues Türchen.',
 			'reminder_subject' => 'Türchen {day} ist offen! 🎁',
 			'reminder_body'    => "Hallo {first},\n\nim Adventskalender von {sitename} ist Türchen {day} jetzt geöffnet.\nHeute wartet: {prize}\n\nViel Glück!\n{sitename}",
@@ -82,6 +151,12 @@ class ADVK_Settings {
 			'referral_enabled' => 0,
 			// Winners.
 			'winner_correct_only' => 0,
+			'winner_email_subject' => 'Glückwunsch! Du hast bei {sitename} gewonnen 🎉',
+			'winner_email_body'    => "Hallo {first},\n\nherzlichen Glückwunsch — du hast bei unserem Adventskalender (Türchen {day}) gewonnen!\nDein Gewinn: {prize}\nDeine Los-Nummer: {losnr}\n\nWir melden uns in Kürze mit allen Details zur Übergabe.\n\nViele Grüße\n{sitename}",
+			// Donations (manual). A donation grants an extra lot; a donation of at
+			// least the threshold grants a guaranteed direct-win prize.
+			'donation_direct_min'   => 50,
+			'donation_direct_prize' => 'Überraschungspaket',
 		);
 	}
 
@@ -106,9 +181,25 @@ class ADVK_Settings {
 		);
 		wp_enqueue_style( 'advk-admin', ADVK_URL . 'assets/css/admin.css', array(), ADVK_VERSION );
 
+		// Media picker for the share image (reuses the door editor's media JS).
+		wp_enqueue_media();
+		wp_enqueue_script( 'advk-admin-door', ADVK_URL . 'assets/js/admin-door.js', array( 'jquery' ), ADVK_VERSION, true );
+
 		// Live preview.
 		wp_enqueue_script( 'advk-admin-preview', ADVK_URL . 'assets/js/admin-preview.js', array( 'jquery', 'wp-color-picker' ), ADVK_VERSION, true );
 		wp_localize_script( 'advk-admin-preview', 'ADVK_PREVIEW', array( 'option' => self::OPTION ) );
+
+		// E-mail preview.
+		wp_enqueue_script( 'advk-email-preview', ADVK_URL . 'assets/js/admin-email-preview.js', array(), ADVK_VERSION, true );
+		wp_localize_script(
+			'advk-email-preview',
+			'ADVK_MAIL',
+			array(
+				'option'  => self::OPTION,
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( 'advk_email_preview' ),
+			)
+		);
 	}
 
 	public function add_menu() {
@@ -131,8 +222,26 @@ class ADVK_Settings {
 		$out = self::get_options();
 		$input = is_array( $input ) ? $input : array();
 
-		$themes            = array( 'beere', 'tanne', 'amber', 'custom' );
+		$themes            = array( 'beere', 'tanne', 'amber', 'winter', 'halloween', 'ostern', 'custom' );
 		$out['theme']      = in_array( $input['theme'] ?? '', $themes, true ) ? $input['theme'] : $d['theme'];
+
+		$count               = (int) ( $input['door_count'] ?? $d['door_count'] );
+		$out['door_count']   = max( 1, min( 31, $count ) );
+
+		$reveal_modes        = array( 'advent', 'startdate' );
+		$out['reveal_mode']  = in_array( $input['reveal_mode'] ?? '', $reveal_modes, true ) ? $input['reveal_mode'] : $d['reveal_mode'];
+
+		$start = sanitize_text_field( $input['start_date'] ?? '' );
+		$out['start_date']   = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) ? $start : '';
+
+		$out['item_singular'] = sanitize_text_field( $input['item_singular'] ?? $d['item_singular'] );
+		if ( '' === $out['item_singular'] ) { $out['item_singular'] = $d['item_singular']; }
+		$out['item_plural']   = sanitize_text_field( $input['item_plural'] ?? $d['item_plural'] );
+		if ( '' === $out['item_plural'] ) { $out['item_plural'] = $d['item_plural']; }
+		$out['period_label']  = sanitize_text_field( $input['period_label'] ?? $d['period_label'] );
+
+		$particles           = array( 'none', 'snow' );
+		$out['particles']    = in_array( $input['particles'] ?? '', $particles, true ) ? $input['particles'] : $d['particles'];
 
 		$layouts           = array( 'grid', 'scene' );
 		$out['layout']     = in_array( $input['layout'] ?? '', $layouts, true ) ? $input['layout'] : $d['layout'];
@@ -147,6 +256,9 @@ class ADVK_Settings {
 		$out['calendar_width'] = in_array( $input['calendar_width'] ?? '', $widths, true ) ? $input['calendar_width'] : $d['calendar_width'];
 
 		$out['credit_badge'] = empty( $input['credit_badge'] ) ? 0 : 1;
+		$out['share_enabled'] = empty( $input['share_enabled'] ) ? 0 : 1;
+		$out['share_image_id'] = isset( $input['share_image_id'] ) ? (int) $input['share_image_id'] : 0;
+		$out['share_image_url'] = isset( $input['share_image_url'] ) ? esc_url_raw( trim( (string) $input['share_image_url'] ) ) : '';
 
 		$modes             = array( 'guided', 'single' );
 		$out['quiz_mode']  = in_array( $input['quiz_mode'] ?? '', $modes, true ) ? $input['quiz_mode'] : $d['quiz_mode'];
@@ -162,7 +274,7 @@ class ADVK_Settings {
 		}
 
 		$override              = (int) ( $input['today_override'] ?? 0 );
-		$out['today_override'] = ( $override >= 0 && $override <= 24 ) ? $override : 0;
+		$out['today_override'] = ( $override >= 0 && $override <= $out['door_count'] ) ? $override : 0;
 
 		$out['year']        = (int) ( $input['year'] ?? $d['year'] );
 		$out['eyebrow']     = sanitize_text_field( $input['eyebrow'] ?? $d['eyebrow'] );
@@ -180,6 +292,12 @@ class ADVK_Settings {
 		$rate                    = (int) ( $input['spam_rate_limit'] ?? $d['spam_rate_limit'] );
 		$out['spam_rate_limit']  = max( 0, min( 1000, $rate ) );
 
+		$out['turnstile_enabled']    = empty( $input['turnstile_enabled'] ) ? 0 : 1;
+		$out['turnstile_site_key']   = sanitize_text_field( $input['turnstile_site_key'] ?? '' );
+		$out['turnstile_secret_key'] = sanitize_text_field( $input['turnstile_secret_key'] ?? '' );
+
+		$out['email_logo_id']     = isset( $input['email_logo_id'] ) ? (int) $input['email_logo_id'] : 0;
+		$out['email_footer_text'] = sanitize_textarea_field( $input['email_footer_text'] ?? '' );
 		$out['email_enabled']    = empty( $input['email_enabled'] ) ? 0 : 1;
 		$out['email_from_name']  = sanitize_text_field( $input['email_from_name'] ?? $d['email_from_name'] );
 		if ( '' === $out['email_from_name'] ) {
@@ -204,6 +322,7 @@ class ADVK_Settings {
 
 		// Reminder.
 		$out['reminder_enabled'] = empty( $input['reminder_enabled'] ) ? 0 : 1;
+		$out['reminder_double_optin'] = empty( $input['reminder_double_optin'] ) ? 0 : 1;
 		$out['reminder_label']   = sanitize_text_field( $input['reminder_label'] ?? $d['reminder_label'] );
 		$out['reminder_subject'] = sanitize_text_field( $input['reminder_subject'] ?? $d['reminder_subject'] );
 		$out['reminder_body']    = sanitize_textarea_field( $input['reminder_body'] ?? $d['reminder_body'] );
@@ -212,6 +331,12 @@ class ADVK_Settings {
 		$out['referral_enabled'] = empty( $input['referral_enabled'] ) ? 0 : 1;
 
 		$out['winner_correct_only'] = empty( $input['winner_correct_only'] ) ? 0 : 1;
+		$out['winner_email_subject'] = sanitize_text_field( $input['winner_email_subject'] ?? $d['winner_email_subject'] );
+		$out['winner_email_body']    = sanitize_textarea_field( $input['winner_email_body'] ?? $d['winner_email_body'] );
+
+		$dmin = (int) ( $input['donation_direct_min'] ?? $d['donation_direct_min'] );
+		$out['donation_direct_min']   = max( 0, min( 100000, $dmin ) );
+		$out['donation_direct_prize'] = sanitize_text_field( $input['donation_direct_prize'] ?? $d['donation_direct_prize'] );
 
 		return $out;
 	}
@@ -227,7 +352,7 @@ class ADVK_Settings {
 		}
 		$o = self::get_options();
 
-		$theme_opts  = array( 'beere' => 'Beere', 'tanne' => 'Tanne', 'amber' => 'Amber', 'custom' => 'Eigene Farben' );
+		$theme_opts  = array( 'beere' => 'Beere', 'tanne' => 'Tanne', 'amber' => 'Amber', 'winter' => 'Winter', 'halloween' => 'Halloween', 'ostern' => 'Ostern', 'custom' => 'Eigene Farben' );
 		$layout_opts = array( 'grid' => 'Raster', 'scene' => 'Versetzt (Szene)' );
 		$door_opts   = array( 'classic' => 'Kachel', 'ornament' => 'Kreis', 'gift' => 'Geschenk' );
 		$cols_opts   = array( 3 => '3 pro Reihe', 4 => '4 pro Reihe', 6 => '6 pro Reihe', 8 => '8 pro Reihe' );
@@ -306,6 +431,20 @@ class ADVK_Settings {
 							</td>
 						</tr>
 						<tr>
+							<th scope="row"><?php esc_html_e( 'Teilen-Buttons', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td><label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'share_enabled' ) ); ?>" value="1" <?php checked( $o['share_enabled'], 1 ); ?> /> <?php esc_html_e( 'Teilen-Buttons (WhatsApp, Facebook, X, E-Mail) unter dem Kalender anzeigen', 'adventura-interactive-advent-calendar' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Teilen-Bild (Social/OG)', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td class="advk-media-prev">
+								<input type="hidden" id="advk_share_image_id" name="<?php echo esc_attr( $this->name( 'share_image_id' ) ); ?>" value="<?php echo esc_attr( $o['share_image_id'] ); ?>" />
+								<div id="advk_share_image_prev"><?php if ( (int) $o['share_image_id'] ) { echo wp_get_attachment_image( (int) $o['share_image_id'], 'medium' ); } ?></div>
+								<button type="button" class="button advk-media-btn" data-target="advk_share_image_id" data-prev="advk_share_image_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+								<button type="button" class="button-link advk-media-clear" data-target="advk_share_image_id" data-prev="advk_share_image_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+								<p class="description"><?php esc_html_e( 'Bild für die Vorschau beim Teilen (Facebook/WhatsApp/X). Leer = Website-Icon. Empfohlen: 1200×630 px.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
 							<th scope="row"><label for="advk_quiz_mode"><?php esc_html_e( 'Quiz-Modus', 'adventura-interactive-advent-calendar' ); ?></label></th>
 							<td>
 								<select id="advk_quiz_mode" name="<?php echo esc_attr( $this->name( 'quiz_mode' ) ); ?>">
@@ -369,6 +508,65 @@ class ADVK_Settings {
 							<th scope="row"><?php esc_html_e( 'Textfarbe', 'adventura-interactive-advent-calendar' ); ?></th>
 							<td><input type="text" class="advk-color" name="<?php echo esc_attr( $this->name( 'custom_ink' ) ); ?>" value="<?php echo esc_attr( $o['custom_ink'] ); ?>" data-default-color="<?php echo esc_attr( self::defaults()['custom_ink'] ); ?>" /></td>
 						</tr>
+					</table>
+				</div>
+
+				<div class="advk-card">
+					<h2><?php esc_html_e( 'Kalender-Typ', 'adventura-interactive-advent-calendar' ); ?></h2>
+					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Für andere Anlässe (z. B. Ostern): Anzahl, Bezeichnung und Freischaltung anpassen.', 'adventura-interactive-advent-calendar' ); ?></p>
+					<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="advk_door_count"><?php esc_html_e( 'Anzahl Felder', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<input type="number" min="1" max="31" id="advk_door_count" name="<?php echo esc_attr( $this->name( 'door_count' ) ); ?>" value="<?php echo esc_attr( $o['door_count'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Wie viele Felder der Kalender hat (1–31). Standard: 24.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_reveal_mode"><?php esc_html_e( 'Freischalt-Modus', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<select id="advk_reveal_mode" name="<?php echo esc_attr( $this->name( 'reveal_mode' ) ); ?>">
+								<option value="advent" <?php selected( $o['reveal_mode'], 'advent' ); ?>><?php esc_html_e( 'Adventskalender (Dezember-Datum)', 'adventura-interactive-advent-calendar' ); ?></option>
+								<option value="startdate" <?php selected( $o['reveal_mode'], 'startdate' ); ?>><?php esc_html_e( 'Freies Startdatum (1 Feld/Tag)', 'adventura-interactive-advent-calendar' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( '„Freies Startdatum“ schaltet ab dem Startdatum täglich ein weiteres Feld frei — für Aktionen außerhalb Dezembers.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_start_date"><?php esc_html_e( 'Startdatum', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<input type="date" id="advk_start_date" name="<?php echo esc_attr( $this->name( 'start_date' ) ); ?>" value="<?php echo esc_attr( $o['start_date'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Nur für „Freies Startdatum“. Am Startdatum ist Feld 1 spielbar.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_item_singular"><?php esc_html_e( 'Bezeichnung (Einzahl)', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td><input type="text" class="regular-text" id="advk_item_singular" name="<?php echo esc_attr( $this->name( 'item_singular' ) ); ?>" value="<?php echo esc_attr( $o['item_singular'] ); ?>" placeholder="Türchen" /></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_item_plural"><?php esc_html_e( 'Bezeichnung (Mehrzahl)', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<input type="text" class="regular-text" id="advk_item_plural" name="<?php echo esc_attr( $this->name( 'item_plural' ) ); ?>" value="<?php echo esc_attr( $o['item_plural'] ); ?>" placeholder="Türchen" />
+							<p class="description"><?php esc_html_e( 'Wort für ein Feld, z. B. „Türchen“, „Osternest“, „Feld“. Ersetzt „Türchen“ im Frontend.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_period_label"><?php esc_html_e( 'Zeitraum-Label', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<input type="text" class="regular-text" id="advk_period_label" name="<?php echo esc_attr( $this->name( 'period_label' ) ); ?>" value="<?php echo esc_attr( $o['period_label'] ); ?>" placeholder="Dezember" />
+							<p class="description"><?php esc_html_e( 'Wird im geöffneten Feld neben der Zahl gezeigt (Standard „Dezember“).', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_particles"><?php esc_html_e( 'Partikel-Effekt', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<select id="advk_particles" name="<?php echo esc_attr( $this->name( 'particles' ) ); ?>">
+								<option value="none" <?php selected( $o['particles'], 'none' ); ?>><?php esc_html_e( 'Keiner', 'adventura-interactive-advent-calendar' ); ?></option>
+								<option value="snow" <?php selected( $o['particles'], 'snow' ); ?>><?php esc_html_e( 'Schnee', 'adventura-interactive-advent-calendar' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( 'Sanfter Schneefall über dem Kalender (respektiert „Bewegung reduzieren“).', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
 					</table>
 				</div>
 
@@ -458,6 +656,62 @@ class ADVK_Settings {
 							</td>
 						</tr>
 					</table>
+				</div>
+
+				<div class="advk-card">
+					<h2><?php esc_html_e( 'Cloudflare Turnstile', 'adventura-interactive-advent-calendar' ); ?></h2>
+					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Datenschutzfreundliche Bot-Prüfung (kein Google). Zusätzlich zu Honeypot/Zeitfalle. Keys kostenlos im Cloudflare-Dashboard unter „Turnstile“ erstellen.', 'adventura-interactive-advent-calendar' ); ?></p>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Turnstile aktiv', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td><label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'turnstile_enabled' ) ); ?>" value="1" <?php checked( $o['turnstile_enabled'], 1 ); ?> /> <?php esc_html_e( 'Turnstile-Widget im Teilnahmeformular anzeigen und Absendungen serverseitig prüfen', 'adventura-interactive-advent-calendar' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_turnstile_site_key"><?php esc_html_e( 'Site Key', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td><input type="text" class="regular-text" id="advk_turnstile_site_key" name="<?php echo esc_attr( $this->name( 'turnstile_site_key' ) ); ?>" value="<?php echo esc_attr( $o['turnstile_site_key'] ); ?>" autocomplete="off" /></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_turnstile_secret_key"><?php esc_html_e( 'Secret Key', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<input type="password" class="regular-text" id="advk_turnstile_secret_key" name="<?php echo esc_attr( $this->name( 'turnstile_secret_key' ) ); ?>" value="<?php echo esc_attr( $o['turnstile_secret_key'] ); ?>" autocomplete="off" />
+								<p class="description"><?php esc_html_e( 'Der Secret Key bleibt auf dem Server und wird nur zur Prüfung an Cloudflare gesendet.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+					</table>
+				</div>
+
+				<div class="advk-card">
+					<h2><?php esc_html_e( 'E-Mail-Design', 'adventura-interactive-advent-calendar' ); ?></h2>
+					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Logo und Fußzeile für alle versendeten E-Mails (Bestätigung, Erinnerung, Gewinner).', 'adventura-interactive-advent-calendar' ); ?></p>
+					<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'E-Mail-Logo', 'adventura-interactive-advent-calendar' ); ?></th>
+						<td class="advk-media-prev">
+							<input type="hidden" id="advk_email_logo_id" name="<?php echo esc_attr( $this->name( 'email_logo_id' ) ); ?>" value="<?php echo esc_attr( $o['email_logo_id'] ); ?>" />
+							<div id="advk_email_logo_prev"><?php if ( (int) $o['email_logo_id'] ) { echo wp_get_attachment_image( (int) $o['email_logo_id'], 'medium' ); } ?></div>
+							<button type="button" class="button advk-media-btn" data-target="advk_email_logo_id" data-prev="advk_email_logo_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+							<button type="button" class="button-link advk-media-clear" data-target="advk_email_logo_id" data-prev="advk_email_logo_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+							<p class="description"><?php esc_html_e( 'Oben in der Mail. Leer = Website-Name als Text. Empfohlen: Höhe ca. 100–110 px.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="advk_email_footer_text"><?php esc_html_e( 'Fußzeilen-Text', 'adventura-interactive-advent-calendar' ); ?></label></th>
+						<td>
+							<textarea id="advk_email_footer_text" name="<?php echo esc_attr( $this->name( 'email_footer_text' ) ); ?>" rows="4" class="large-text"><?php echo esc_textarea( $o['email_footer_text'] ); ?></textarea>
+							<p class="description"><?php esc_html_e( 'Z. B. Firmenname, Anschrift, Impressum-Hinweis. Erscheint unten in jeder E-Mail. Der Abmeldelink wird bei Erinnerungs-Mails automatisch ergänzt.', 'adventura-interactive-advent-calendar' ); ?></p>
+						</td>
+					</tr>
+					</table>
+					<p style="margin:6px 0 10px;">
+						<label for="advk-mail-which" style="font-weight:600;"><?php esc_html_e( 'Vorschau', 'adventura-interactive-advent-calendar' ); ?>:</label> 
+						<select id="advk-mail-which">
+							<option value="confirm"><?php esc_html_e( 'Bestätigung', 'adventura-interactive-advent-calendar' ); ?></option>
+							<option value="reminder"><?php esc_html_e( 'Erinnerung', 'adventura-interactive-advent-calendar' ); ?></option>
+							<option value="winner"><?php esc_html_e( 'Gewinner', 'adventura-interactive-advent-calendar' ); ?></option>
+						</select> 
+						<button type="button" class="button" id="advk-mail-preview-btn"><?php esc_html_e( 'Vorschau anzeigen', 'adventura-interactive-advent-calendar' ); ?></button>
+					</p>
+					<iframe id="advk-mail-preview" title="<?php echo esc_attr__( 'E-Mail-Vorschau', 'adventura-interactive-advent-calendar' ); ?>" style="display:none;width:100%;max-width:640px;height:560px;border:1px solid #dcd6cc;border-radius:8px;background:#fff;"></iframe>
 				</div>
 
 				<div class="advk-card">
@@ -557,6 +811,13 @@ class ADVK_Settings {
 							</td>
 						</tr>
 						<tr>
+							<th scope="row"><?php esc_html_e( 'Double-Opt-in', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td>
+								<label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'reminder_double_optin' ) ); ?>" value="1" <?php checked( $o['reminder_double_optin'], 1 ); ?> /> <?php esc_html_e( 'Erst nach Klick auf einen Bestätigungslink in einer E-Mail Erinnerungen senden', 'adventura-interactive-advent-calendar' ); ?></label>
+								<p class="description"><?php esc_html_e( 'Dringend empfohlen (DSGVO/UWG): ohne Bestätigung werden keine Erinnerungen versendet, und die Einwilligung ist nachweisbar. Nur deaktivieren, wenn du die Einwilligung anderweitig rechtssicher einholst.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
 							<th scope="row"><label for="advk_rem_label"><?php esc_html_e( 'Text der Checkbox', 'adventura-interactive-advent-calendar' ); ?></label></th>
 							<td><input type="text" class="large-text" id="advk_rem_label" name="<?php echo esc_attr( $this->name( 'reminder_label' ) ); ?>" value="<?php echo esc_attr( $o['reminder_label'] ); ?>" /></td>
 						</tr>
@@ -588,11 +849,42 @@ class ADVK_Settings {
 				</div>
 
 				<div class="advk-card">
+					<h2><?php esc_html_e( 'Spenden / Extra-Chancen', 'adventura-interactive-advent-calendar' ); ?></h2>
+					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Den Spenden-Link je Türchen legst du beim Türchen-Bearbeiten fest. Spenden werden manuell erfasst: unter „Teilnahmen“ trägst du je Teilnehmer den Betrag ein. Jede Spende ergibt ein Zusatzlos (doppelte Chance); ab dem Direktgewinn-Betrag gibt es einen garantierten Gewinn.', 'adventura-interactive-advent-calendar' ); ?></p>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><label for="advk_donation_direct_min"><?php esc_html_e( 'Direktgewinn ab (€)', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<input type="number" min="0" max="100000" id="advk_donation_direct_min" name="<?php echo esc_attr( $this->name( 'donation_direct_min' ) ); ?>" value="<?php echo esc_attr( $o['donation_direct_min'] ); ?>" />
+								<p class="description"><?php esc_html_e( 'Ab diesem Spendenbetrag erhält der Teilnehmer garantiert den Direktgewinn.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_donation_direct_prize"><?php esc_html_e( 'Direktgewinn-Bezeichnung', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<input type="text" class="regular-text" id="advk_donation_direct_prize" name="<?php echo esc_attr( $this->name( 'donation_direct_prize' ) ); ?>" value="<?php echo esc_attr( $o['donation_direct_prize'] ); ?>" />
+							</td>
+						</tr>
+					</table>
+				</div>
+
+				<div class="advk-card">
 					<h2><?php esc_html_e( 'Auslosung', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Standard-Pool', 'adventura-interactive-advent-calendar' ); ?></th>
 							<td><label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'winner_correct_only' ) ); ?>" value="1" <?php checked( $o['winner_correct_only'], 1 ); ?> /> <?php esc_html_e( 'Standardmäßig nur aus Teilnehmern mit allen richtigen Antworten ziehen', 'adventura-interactive-advent-calendar' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_winner_email_subject"><?php esc_html_e( 'Gewinner-Mail: Betreff', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td><input type="text" class="large-text" id="advk_winner_email_subject" name="<?php echo esc_attr( $this->name( 'winner_email_subject' ) ); ?>" value="<?php echo esc_attr( $o['winner_email_subject'] ); ?>" /></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="advk_winner_email_body"><?php esc_html_e( 'Gewinner-Mail: Text', 'adventura-interactive-advent-calendar' ); ?></label></th>
+							<td>
+								<textarea id="advk_winner_email_body" name="<?php echo esc_attr( $this->name( 'winner_email_body' ) ); ?>" rows="8" class="large-text"><?php echo esc_textarea( $o['winner_email_body'] ); ?></textarea>
+								<p class="description"><?php esc_html_e( 'Platzhalter: {first}, {last}, {day}, {prize}, {losnr}, {sitename}. Wird als gestaltete HTML-Mail versendet, wenn du in der Auslosung „Gewinner benachrichtigen“ klickst.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
 						</tr>
 					</table>
 				</div>

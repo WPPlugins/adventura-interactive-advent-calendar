@@ -41,6 +41,33 @@
 			'--accent': 'oklch(0.62 0.13 55)',
 			'--accent-ink': 'oklch(0.985 0.01 75)',
 			'--accent-2': 'oklch(0.48 0.13 30)'
+		},
+		winter: {
+			'--bg': 'oklch(0.97 0.018 235)',
+			'--bg-2': 'oklch(0.94 0.03 240)',
+			'--ink': 'oklch(0.24 0.02 55)',
+			'--ink-soft': 'oklch(0.47 0.02 55)',
+			'--accent': 'oklch(0.55 0.12 245)',
+			'--accent-ink': 'oklch(0.985 0.01 235)',
+			'--accent-2': 'oklch(0.62 0.09 210)'
+		},
+		ostern: {
+			'--bg': 'oklch(0.975 0.02 145)',
+			'--bg-2': 'oklch(0.95 0.035 150)',
+			'--ink': 'oklch(0.24 0.02 55)',
+			'--ink-soft': 'oklch(0.47 0.02 55)',
+			'--accent': 'oklch(0.62 0.12 150)',
+			'--accent-ink': 'oklch(0.995 0.008 145)',
+			'--accent-2': 'oklch(0.72 0.12 20)'
+		},
+		halloween: {
+			'--bg': 'oklch(0.22 0.03 300)',
+			'--bg-2': 'oklch(0.17 0.03 300)',
+			'--ink': 'oklch(0.95 0.02 80)',
+			'--ink-soft': 'oklch(0.80 0.03 80)',
+			'--accent': 'oklch(0.72 0.17 55)',
+			'--accent-ink': 'oklch(0.20 0.02 60)',
+			'--accent-2': 'oklch(0.58 0.16 300)'
 		}
 	};
 

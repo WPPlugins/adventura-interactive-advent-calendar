@@ -9,6 +9,9 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_option( 'advk_settings' );
 delete_option( 'advk_db_version' );
+delete_option( 'advk_prize_map' );
+delete_option( 'advk_donations' );
+delete_option( 'advk_notified' );
 delete_option( 'advk_reminder_subscribers' );
 delete_option( 'advk_reminder_last_sent' );
 

@@ -19,6 +19,12 @@
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Data-table screens (entries, winners) use the full available width so the
+   many columns aren't cramped. */
+.advk-wrap.advk-wrap--wide {
+	max-width: none;
+}
+
 .advk-wrap * {
 	box-sizing: border-box;
 }

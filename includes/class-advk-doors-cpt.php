@@ -102,6 +102,22 @@ class ADVK_Doors_CPT {
 		$prize_id     = (int) get_post_meta( $post->ID, '_advk_prize_image_id', true );
 		$door_img_id  = (int) get_post_meta( $post->ID, '_advk_door_image_id', true );
 
+		// Prize rows (multi-prize). Fall back to the legacy single prize so doors
+		// created before multi-prize support show their prize as the first row.
+		$prizes_raw = get_post_meta( $post->ID, '_advk_prizes', true );
+		if ( ! is_array( $prizes_raw ) || empty( $prizes_raw ) ) {
+			$prizes_raw = array(
+				array( 'title' => $prize, 'text' => $prize_text, 'value' => $value, 'image_id' => $prize_id ),
+			);
+		}
+		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( $winner_count < 1 ) {
+			$winner_count = count( $prizes_raw );
+		}
+
+		$donate_url  = (string) get_post_meta( $post->ID, '_advk_donate_url', true );
+		$donate_text = (string) get_post_meta( $post->ID, '_advk_donate_text', true );
+
 		// Ensure we always render exactly 2 question rows.
 		for ( $i = 0; $i < 2; $i++ ) {
 			if ( ! isset( $quiz[ $i ] ) || ! is_array( $quiz[ $i ] ) ) {
@@ -126,8 +142,9 @@ class ADVK_Doors_CPT {
 				<p class="description"><?php esc_html_e( 'Position des Türchens im Kalender.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 			<div class="advk-field">
-				<label class="advk-label" for="advk_value"><?php esc_html_e( 'Warenwert', 'adventura-interactive-advent-calendar' ); ?></label>
-				<input type="text" id="advk_value" name="advk_value" value="<?php echo esc_attr( $value ); ?>" placeholder="z. B. ca. 75 €" />
+				<label class="advk-label" for="advk_winner_count"><?php esc_html_e( 'Anzahl Gewinner', 'adventura-interactive-advent-calendar' ); ?></label>
+				<input type="number" min="1" max="1000" id="advk_winner_count" name="advk_winner_count" value="<?php echo esc_attr( $winner_count ); ?>" />
+				<p class="description"><?php esc_html_e( 'Wie viele Gewinner bei der Auslosung gezogen werden. Die Preise unten werden auf die Gewinner verteilt (5 Preise/5 Gewinner = je einer; 3 Preise/1 Gewinner = alle drei).', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 		</div>
 
@@ -140,21 +157,18 @@ class ADVK_Doors_CPT {
 			<textarea id="advk_sponsor_text" name="advk_sponsor_text"><?php echo esc_textarea( $sponsor_text ); ?></textarea>
 		</div>
 
-		<div class="advk-grid2">
-			<div class="advk-field advk-media-prev">
-				<label class="advk-label"><?php esc_html_e( 'Sponsor-Logo', 'adventura-interactive-advent-calendar' ); ?></label>
-				<input type="hidden" name="advk_logo_id" id="advk_logo_id" value="<?php echo esc_attr( $logo_id ); ?>" />
-				<div id="advk_logo_prev"><?php if ( $logo_id ) { echo wp_get_attachment_image( $logo_id, 'medium' ); } ?></div>
-				<button type="button" class="button advk-media-btn" data-target="advk_logo_id" data-prev="advk_logo_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
-				<button type="button" class="button-link advk-media-clear" data-target="advk_logo_id" data-prev="advk_logo_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
-			</div>
-			<div class="advk-field advk-media-prev">
-				<label class="advk-label"><?php esc_html_e( 'Gewinn-Grafik', 'adventura-interactive-advent-calendar' ); ?></label>
-				<input type="hidden" name="advk_prize_image_id" id="advk_prize_image_id" value="<?php echo esc_attr( $prize_id ); ?>" />
-				<div id="advk_prize_prev"><?php if ( $prize_id ) { echo wp_get_attachment_image( $prize_id, 'medium' ); } ?></div>
-				<button type="button" class="button advk-media-btn" data-target="advk_prize_image_id" data-prev="advk_prize_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
-				<button type="button" class="button-link advk-media-clear" data-target="advk_prize_image_id" data-prev="advk_prize_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
-			</div>
+		<div class="advk-field">
+			<label class="advk-label" for="advk_sponsor_url"><?php esc_html_e( 'Sponsor-Website (Link)', 'adventura-interactive-advent-calendar' ); ?></label>
+			<input type="url" id="advk_sponsor_url" name="advk_sponsor_url" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, '_advk_sponsor_url', true ) ); ?>" placeholder="https://…" />
+			<p class="description"><?php esc_html_e( 'Optional. Ist ein Link gesetzt, öffnet ein Klick auf das Sponsor-Logo diese Seite in einem neuen Tab.', 'adventura-interactive-advent-calendar' ); ?></p>
+		</div>
+
+		<div class="advk-field advk-media-prev">
+			<label class="advk-label"><?php esc_html_e( 'Sponsor-Logo', 'adventura-interactive-advent-calendar' ); ?></label>
+			<input type="hidden" name="advk_logo_id" id="advk_logo_id" value="<?php echo esc_attr( $logo_id ); ?>" />
+			<div id="advk_logo_prev"><?php if ( $logo_id ) { echo wp_get_attachment_image( $logo_id, 'medium' ); } ?></div>
+			<button type="button" class="button advk-media-btn" data-target="advk_logo_id" data-prev="advk_logo_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+			<button type="button" class="button-link advk-media-clear" data-target="advk_logo_id" data-prev="advk_logo_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
 		</div>
 
 		<div class="advk-field advk-media-prev">
@@ -166,14 +180,28 @@ class ADVK_Doors_CPT {
 			<p class="description"><?php esc_html_e( 'Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
-		<div class="advk-field">
-			<label class="advk-label" for="advk_prize"><?php esc_html_e( 'Gewinn (Titel)', 'adventura-interactive-advent-calendar' ); ?></label>
-			<input type="text" id="advk_prize" name="advk_prize" value="<?php echo esc_attr( $prize ); ?>" />
-		</div>
+		<h3><?php esc_html_e( 'Preise', 'adventura-interactive-advent-calendar' ); ?></h3>
+		<p class="description" style="margin-bottom:12px;">
+			<?php esc_html_e( 'Ein oder mehrere Preise für dieses Türchen. Bei der Auslosung werden sie auf die gezogenen Gewinner verteilt.', 'adventura-interactive-advent-calendar' ); ?>
+		</p>
 
+		<div id="advk-prizes" class="advk-prizes">
+			<?php foreach ( array_values( $prizes_raw ) as $pi => $p ) : ?>
+				<?php echo self::prize_row_html( $pi, $p ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- prize_row_html() escapes every field. ?>
+			<?php endforeach; ?>
+		</div>
+		<button type="button" class="button" id="advk-add-prize"><?php esc_html_e( '+ Preis hinzufügen', 'adventura-interactive-advent-calendar' ); ?></button>
+		<script type="text/html" id="advk-prize-tpl"><?php echo self::prize_row_html( '__i__', array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- prize_row_html() escapes every field. ?></script>
+
+		<h3><?php esc_html_e( 'Spenden-Button (optional)', 'adventura-interactive-advent-calendar' ); ?></h3>
 		<div class="advk-field">
-			<label class="advk-label" for="advk_prize_text"><?php esc_html_e( 'Text über den Gewinn', 'adventura-interactive-advent-calendar' ); ?></label>
-			<textarea id="advk_prize_text" name="advk_prize_text"><?php echo esc_textarea( $prize_text ); ?></textarea>
+			<label class="advk-label" for="advk_donate_url"><?php esc_html_e( 'Spenden-Link (PayPal)', 'adventura-interactive-advent-calendar' ); ?></label>
+			<input type="url" id="advk_donate_url" name="advk_donate_url" value="<?php echo esc_attr( $donate_url ); ?>" placeholder="https://www.paypal.com/donate/… oder https://paypal.me/…" />
+			<p class="description"><?php esc_html_e( 'Leer lassen = kein Spenden-Button. Spenden werden manuell unter „Teilnahmen“ erfasst (Zusatzlos / Direktgewinn).', 'adventura-interactive-advent-calendar' ); ?></p>
+		</div>
+		<div class="advk-field">
+			<label class="advk-label" for="advk_donate_text"><?php esc_html_e( 'Text am Spenden-Button', 'adventura-interactive-advent-calendar' ); ?></label>
+			<textarea id="advk_donate_text" name="advk_donate_text" placeholder="<?php esc_attr_e( 'z. B. Spende für die Kinderkrebsstiftung — jede Spende = ein Zusatzlos, ab 50 € ein Überraschungspaket.', 'adventura-interactive-advent-calendar' ); ?>"><?php echo esc_textarea( $donate_text ); ?></textarea>
 		</div>
 
 		<div class="advk-field">
@@ -230,6 +258,59 @@ class ADVK_Doors_CPT {
 		<?php
 	}
 
+	/**
+	 * Render a single prize editor row. Used both for existing rows and (with
+	 * $i = '__i__') as the JS template for adding new rows. Every field value is
+	 * escaped here, so callers can echo the result directly.
+	 *
+	 * @param int|string $i Row index (or the '__i__' template placeholder).
+	 * @param array      $p Prize row (title/text/value/image_id).
+	 * @return string HTML.
+	 */
+	private static function prize_row_html( $i, $p ) {
+		$title = isset( $p['title'] ) ? (string) $p['title'] : '';
+		$text  = isset( $p['text'] ) ? (string) $p['text'] : '';
+		$value = isset( $p['value'] ) ? (string) $p['value'] : '';
+		$img   = isset( $p['image_id'] ) ? (int) $p['image_id'] : 0;
+
+		$idx     = esc_attr( (string) $i );
+		$name    = 'advk_prizes[' . $idx . ']';
+		$img_id  = 'advk_prize_img_' . $idx;
+		$prev_id = 'advk_prize_prev_' . $idx;
+
+		ob_start();
+		?>
+		<div class="advk-prize" data-idx="<?php echo $idx; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- already esc_attr'd above. ?>">
+			<div class="advk-prize-head">
+				<strong><?php esc_html_e( 'Preis', 'adventura-interactive-advent-calendar' ); ?> <span class="advk-prize-n"></span></strong>
+				<button type="button" class="button-link advk-prize-remove"><?php esc_html_e( 'Preis entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+			</div>
+			<div class="advk-field">
+				<label class="advk-label"><?php esc_html_e( 'Gewinn (Titel)', 'adventura-interactive-advent-calendar' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name ); ?>[title]" value="<?php echo esc_attr( $title ); ?>" />
+			</div>
+			<div class="advk-field">
+				<label class="advk-label"><?php esc_html_e( 'Text über den Gewinn', 'adventura-interactive-advent-calendar' ); ?></label>
+				<textarea name="<?php echo esc_attr( $name ); ?>[text]"><?php echo esc_textarea( $text ); ?></textarea>
+			</div>
+			<div class="advk-grid2">
+				<div class="advk-field">
+					<label class="advk-label"><?php esc_html_e( 'Warenwert', 'adventura-interactive-advent-calendar' ); ?></label>
+					<input type="text" name="<?php echo esc_attr( $name ); ?>[value]" value="<?php echo esc_attr( $value ); ?>" placeholder="z. B. ca. 75 €" />
+				</div>
+				<div class="advk-field advk-media-prev">
+					<label class="advk-label"><?php esc_html_e( 'Gewinn-Grafik', 'adventura-interactive-advent-calendar' ); ?></label>
+					<input type="hidden" name="<?php echo esc_attr( $name ); ?>[image_id]" id="<?php echo esc_attr( $img_id ); ?>" value="<?php echo esc_attr( $img ); ?>" />
+					<div id="<?php echo esc_attr( $prev_id ); ?>"><?php if ( $img ) { echo wp_get_attachment_image( $img, 'medium' ); } ?></div>
+					<button type="button" class="button advk-media-btn" data-target="<?php echo esc_attr( $img_id ); ?>" data-prev="<?php echo esc_attr( $prev_id ); ?>"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+					<button type="button" class="button-link advk-media-clear" data-target="<?php echo esc_attr( $img_id ); ?>" data-prev="<?php echo esc_attr( $prev_id ); ?>"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+				</div>
+			</div>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
 	public function save( $post_id, $post ) {
 		if ( ! isset( $_POST['advk_door_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['advk_door_nonce'] ), 'advk_save_door' ) ) {
 			return;
@@ -242,17 +323,47 @@ class ADVK_Doors_CPT {
 		}
 
 		$day = isset( $_POST['advk_day'] ) ? (int) $_POST['advk_day'] : 0;
-		if ( $day >= 1 && $day <= 24 ) {
+		if ( $day >= 1 && $day <= ADVK_Data::door_count() ) {
 			update_post_meta( $post_id, '_advk_day', $day );
 		}
 
 		update_post_meta( $post_id, '_advk_sponsor_text', sanitize_textarea_field( wp_unslash( $_POST['advk_sponsor_text'] ?? '' ) ) );
-		update_post_meta( $post_id, '_advk_prize', sanitize_text_field( wp_unslash( $_POST['advk_prize'] ?? '' ) ) );
-		update_post_meta( $post_id, '_advk_prize_text', sanitize_textarea_field( wp_unslash( $_POST['advk_prize_text'] ?? '' ) ) );
-		update_post_meta( $post_id, '_advk_value', sanitize_text_field( wp_unslash( $_POST['advk_value'] ?? '' ) ) );
+		update_post_meta( $post_id, '_advk_sponsor_url', esc_url_raw( wp_unslash( $_POST['advk_sponsor_url'] ?? '' ) ) );
+		// Prizes (multi-prize). Sanitize every field; drop fully-empty rows.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized in the loop below.
+		$prizes_in  = isset( $_POST['advk_prizes'] ) ? (array) wp_unslash( $_POST['advk_prizes'] ) : array();
+		$prizes_out = array();
+		foreach ( $prizes_in as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$title = sanitize_text_field( $row['title'] ?? '' );
+			$text  = sanitize_textarea_field( $row['text'] ?? '' );
+			$value = sanitize_text_field( $row['value'] ?? '' );
+			$imgid = isset( $row['image_id'] ) ? (int) $row['image_id'] : 0;
+			if ( '' === $title && '' === $text && '' === $value && ! $imgid ) {
+				continue;
+			}
+			$prizes_out[] = array( 'title' => $title, 'text' => $text, 'value' => $value, 'image_id' => $imgid );
+		}
+		update_post_meta( $post_id, '_advk_prizes', $prizes_out );
+
+		$winner_count = isset( $_POST['advk_winner_count'] ) ? (int) $_POST['advk_winner_count'] : 0;
+		if ( $winner_count < 1 ) {
+			$winner_count = max( 1, count( $prizes_out ) );
+		}
+		update_post_meta( $post_id, '_advk_winner_count', min( 1000, $winner_count ) );
+
+		// Mirror the first prize into the legacy single-prize meta for compat.
+		$first = isset( $prizes_out[0] ) ? $prizes_out[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image_id' => 0 );
+		update_post_meta( $post_id, '_advk_prize', $first['title'] );
+		update_post_meta( $post_id, '_advk_prize_text', $first['text'] );
+		update_post_meta( $post_id, '_advk_value', $first['value'] );
+		update_post_meta( $post_id, '_advk_prize_image_id', (int) $first['image_id'] );
 		update_post_meta( $post_id, '_advk_logo_id', isset( $_POST['advk_logo_id'] ) ? (int) $_POST['advk_logo_id'] : 0 );
-		update_post_meta( $post_id, '_advk_prize_image_id', isset( $_POST['advk_prize_image_id'] ) ? (int) $_POST['advk_prize_image_id'] : 0 );
 		update_post_meta( $post_id, '_advk_door_image_id', isset( $_POST['advk_door_image_id'] ) ? (int) $_POST['advk_door_image_id'] : 0 );
+		update_post_meta( $post_id, '_advk_donate_url', esc_url_raw( wp_unslash( $_POST['advk_donate_url'] ?? '' ) ) );
+		update_post_meta( $post_id, '_advk_donate_text', sanitize_textarea_field( wp_unslash( $_POST['advk_donate_text'] ?? '' ) ) );
 
 		// Social channels.
 		$allowed = ADVK_Data::social_keys();

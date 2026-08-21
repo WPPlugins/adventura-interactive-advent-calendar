@@ -115,9 +115,12 @@ class ADVK_Emails {
 			}
 		}
 		$map = array(
-			'beere' => '#b4452e',
-			'tanne' => '#2f6b4f',
-			'amber' => '#b5701f',
+			'beere'     => '#b4452e',
+			'tanne'     => '#2f6b4f',
+			'amber'     => '#b5701f',
+			'winter'    => '#2f6ba8',
+			'ostern'    => '#4f9a4a',
+			'halloween' => '#d67a1e',
 		);
 		return isset( $map[ $theme ] ) ? $map[ $theme ] : '#b4452e';
 	}
@@ -133,28 +136,59 @@ class ADVK_Emails {
 	 * @param string $footer_html Optional trusted HTML appended in the footer (e.g. an unsubscribe link).
 	 * @return string HTML document body.
 	 */
-	public static function html_wrap( $heading, $text, $opts, $footer_html = '' ) {
+	public static function html_wrap( $heading, $text, $opts, $footer_html = '', $cta = null ) {
 		$accent   = self::brand_accent( $opts );
 		$sitename = esc_html( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
 		$body     = wpautop( esc_html( (string) $text ) );
 		$heading  = esc_html( (string) $heading );
+		$font     = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-		$footer = $sitename;
-		if ( '' !== $footer_html ) {
-			$footer .= '<br><span style="color:#b7ada2;">' . $footer_html . '</span>';
+		// Optional call-to-action button (e.g. a double-opt-in confirm link).
+		$cta_html = '';
+		if ( is_array( $cta ) && ! empty( $cta['url'] ) && ! empty( $cta['label'] ) ) {
+			$cta_html = '<div style="margin:22px 0 6px;"><a href="' . esc_url( $cta['url'] ) . '" style="display:inline-block;background:' . esc_attr( $accent ) . ';color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:10px;">' . esc_html( $cta['label'] ) . '</a></div>';
 		}
 
-		$html  = '<div style="margin:0;padding:24px 12px;background:#f4ede3;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">';
-		$html .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;">';
-		$html .= '<tr><td style="background:' . esc_attr( $accent ) . ';border-radius:16px 16px 0 0;padding:22px 30px;color:#ffffff;font-size:17px;font-weight:700;letter-spacing:.2px;">' . $sitename . '</td></tr>';
-		$html .= '<tr><td style="background:#ffffff;padding:30px;">';
-		$html .= '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2a211c;">' . $heading . '</h1>';
-		$html .= '<div style="font-size:15px;line-height:1.65;color:#4a4038;">' . $body . '</div>';
-		$html .= '</td></tr>';
-		$html .= '<tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:18px 30px;border-top:1px solid #eee6da;color:#9a8f85;font-size:12px;line-height:1.6;">' . $footer . '</td></tr>';
-		$html .= '</table></div>';
+		// Header: configured logo, otherwise the site name in the accent colour.
+		$logo_id   = isset( $opts['email_logo_id'] ) ? (int) $opts['email_logo_id'] : 0;
+		$logo_html = '';
+		if ( $logo_id ) {
+			$src = wp_get_attachment_image_url( $logo_id, 'medium' );
+			if ( $src ) {
+				$logo_html = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $sitename ) . '" style="max-height:54px;max-width:240px;height:auto;width:auto;display:inline-block;" />';
+			}
+		}
+		$header_inner = '' !== $logo_html
+			? $logo_html
+			: '<span style="font-size:22px;font-weight:800;letter-spacing:.2px;color:' . esc_attr( $accent ) . ';">' . $sitename . '</span>';
 
-		return $html;
+		// Footer: configurable text + copyright + optional unsubscribe link.
+		$footer_text = isset( $opts['email_footer_text'] ) ? trim( (string) $opts['email_footer_text'] ) : '';
+		$footer  = '';
+		if ( '' !== $footer_text ) {
+			$footer .= '<div style="color:#8a8078;">' . nl2br( esc_html( $footer_text ) ) . '</div>';
+		}
+		$footer .= '<div style="color:#a89f96;margin-top:' . ( '' !== $footer_text ? '8px' : '0' ) . ';">&copy; ' . esc_html( wp_date( 'Y' ) ) . ' ' . $sitename . '</div>';
+		if ( '' !== $footer_html ) {
+			$footer .= '<div style="margin-top:10px;">' . $footer_html . '</div>';
+		}
+
+		ob_start();
+		?>
+<div style="margin:0;padding:28px 12px;background:#f2ede6;font-family:<?php echo esc_attr( $font ); ?>;">
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;background:#ffffff;border:1px solid #e8e0d6;border-radius:18px;overflow:hidden;">
+		<tr><td style="padding:28px 30px 22px;text-align:center;background:#ffffff;"><?php echo $logo_html !== '' ? $logo_html : $header_inner; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- logo src/site name escaped above. ?></td></tr>
+		<tr><td style="height:4px;line-height:4px;font-size:0;background:<?php echo esc_attr( $accent ); ?>;">&nbsp;</td></tr>
+		<tr><td style="padding:32px 34px;background:#ffffff;">
+			<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2a211c;font-weight:800;"><?php echo $heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></h1>
+			<div style="font-size:15.5px;line-height:1.7;color:#4a4038;"><?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html + wpautop above. ?></div>
+			<?php echo $cta_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- URL/label escaped above. ?>
+		</td></tr>
+		<tr><td style="padding:20px 34px 26px;background:#faf7f2;border-top:1px solid #eee6da;font-size:12px;line-height:1.65;"><?php echo $footer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part escaped above; footer_html is trusted. ?></td></tr>
+	</table>
+</div>
+		<?php
+		return ob_get_clean();
 	}
 
 	/**
@@ -166,6 +200,19 @@ class ADVK_Emails {
 	private function prize_for_day( $day ) {
 		foreach ( ADVK_Data::get_calendar() as $d ) {
 			if ( (int) $d['day'] === $day ) {
+				// List all prize titles for the door (multi-prize aware).
+				if ( isset( $d['prizes'] ) && is_array( $d['prizes'] ) && ! empty( $d['prizes'] ) ) {
+					$titles = array();
+					foreach ( $d['prizes'] as $p ) {
+						$t = isset( $p['title'] ) ? trim( (string) $p['title'] ) : '';
+						if ( '' !== $t ) {
+							$titles[] = $t;
+						}
+					}
+					if ( ! empty( $titles ) ) {
+						return implode( ', ', $titles );
+					}
+				}
 				return isset( $d['prize'] ) ? (string) $d['prize'] : '';
 			}
 		}

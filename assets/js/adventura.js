@@ -66,6 +66,117 @@
 		return el;
 	}
 
+	/* ---------- image lightbox (enlarge a prize image) ---------- */
+	function openLightbox( src, alt ) {
+		if ( ! src ) { return; }
+		var ov = document.createElement( 'div' );
+		ov.className = 'advk-lightbox';
+		var img = document.createElement( 'img' );
+		img.src = src;
+		img.alt = alt || '';
+		ov.appendChild( img );
+
+		function close() {
+			if ( ov.parentNode ) { ov.parentNode.removeChild( ov ); }
+			document.removeEventListener( 'keydown', onKey );
+		}
+		function onKey( e ) { if ( e.key === 'Escape' ) { close(); } }
+
+		ov.addEventListener( 'click', close );
+		document.addEventListener( 'keydown', onKey );
+		document.body.appendChild( ov );
+	}
+
+	/* ---------- particles (snow) ---------- */
+	function startSnow( appEl ) {
+		if ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) { return; }
+		if ( appEl.querySelector( '.advk-particles' ) ) { return; }
+		var canvas = document.createElement( 'canvas' );
+		canvas.className = 'advk-particles';
+		appEl.appendChild( canvas );
+		var ctx = canvas.getContext( '2d' );
+		if ( ! ctx ) { return; }
+
+		var flakes = [];
+		function resize() {
+			canvas.width  = appEl.offsetWidth || 1;
+			canvas.height = appEl.offsetHeight || 1;
+		}
+		resize();
+		var count = Math.max( 20, Math.min( 110, Math.round( canvas.width / 14 ) ) );
+		for ( var i = 0; i < count; i++ ) {
+			flakes.push( {
+				x: Math.random() * canvas.width,
+				y: Math.random() * canvas.height,
+				r: 1 + Math.random() * 3,
+				s: 0.4 + Math.random() * 1.3,
+				d: Math.random() * Math.PI * 2
+			} );
+		}
+		function draw() {
+			ctx.clearRect( 0, 0, canvas.width, canvas.height );
+			ctx.fillStyle   = 'rgba(255,255,255,0.9)';
+			ctx.shadowColor = 'rgba(120,140,170,0.6)';
+			ctx.shadowBlur  = 2;
+			for ( var i = 0; i < flakes.length; i++ ) {
+				var f = flakes[ i ];
+				f.y += f.s; f.x += Math.sin( f.d ) * 0.5; f.d += 0.01;
+				if ( f.y > canvas.height + 6 ) { f.y = -6; f.x = Math.random() * canvas.width; }
+				ctx.beginPath(); ctx.arc( f.x, f.y, f.r, 0, Math.PI * 2 ); ctx.fill();
+			}
+			requestAnimationFrame( draw );
+		}
+		draw();
+		window.addEventListener( 'resize', resize );
+	}
+
+	/* ---------- social share buttons (share the personal referral link) ---------- */
+	function shareButtons( url ) {
+		if ( ! url ) { return null; }
+		var msg = t( 'shareText', 'Mach mit beim Gewinnspiel!' );
+		var u   = encodeURIComponent( url );
+		var m   = encodeURIComponent( msg + ' ' + url );
+		var links = [
+			{ label: 'WhatsApp', href: 'https://wa.me/?text=' + m },
+			{ label: 'Facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + u },
+			{ label: 'X', href: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent( msg ) + '&url=' + u },
+			{ label: t( 'shareEmail', 'E-Mail' ), href: 'mailto:?subject=' + encodeURIComponent( msg ) + '&body=' + m }
+		];
+		var wrap = h( 'div', { class: 'advk-share' } );
+		links.forEach( function ( l ) {
+			wrap.appendChild( h( 'a', { href: l.href, target: '_blank', rel: 'noopener nofollow' },
+				document.createTextNode( l.label ) ) );
+		} );
+		return wrap;
+	}
+
+	/* ---------- Cloudflare Turnstile (explicit render) ---------- */
+	function renderTurnstile( el, siteKey, onToken ) {
+		if ( ! el || el.getAttribute( 'data-rendered' ) ) { return; }
+		function doRender() {
+			if ( window.turnstile && window.turnstile.render ) {
+				el.setAttribute( 'data-rendered', '1' );
+				try {
+					window.turnstile.render( el, {
+						sitekey: siteKey,
+						callback: function ( token ) { onToken( token || '' ); },
+						'expired-callback': function () { onToken( '' ); },
+						'error-callback': function () { onToken( '' ); }
+					} );
+				} catch ( err ) {}
+				return true;
+			}
+			return false;
+		}
+		if ( doRender() ) { return; }
+		// The api.js loads async — poll briefly until window.turnstile is ready.
+		var tries = 0;
+		var iv = setInterval( function () {
+			tries++;
+			if ( doRender() || tries > 40 ) { clearInterval( iv ); }
+		}, 200 );
+	}
+
 	/* ---------- icons (ported from icons.jsx) ---------- */
 	var ICONS = {
 		lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.3" r="1.3" fill="currentColor" stroke="none"/>',
@@ -314,12 +425,12 @@
 					h( 'span', { class: 'pc' }, icon( 'star', 15 ) ),
 					h( 'span', {},
 						h( 'b', { text: String( completed.size ) } ),
-						document.createTextNode( fmt( t( 'playedSuffix', ' von %s Türchen gespielt' ), total ) )
+						document.createTextNode( fmt( t( 'playedSuffix', ' von %1$s %2$s gespielt' ), total, ( settings.itemPlural || 'Türchen' ) ) )
 					),
 					streak >= 2 ? h( 'span', { class: 'cal-streak', text: fmt( t( 'streak', '🔥 Serie: %s' ), streak ) } ) : null
 				),
 				h( 'div', { class: 'cal-bar' }, h( 'span', { class: 'cal-bar-fill', style: 'width:' + pct + '%' } ) ),
-				completed.size >= total ? h( 'p', { class: 'cal-alldone', text: t( 'allDone', 'Stark! Du hast alle Türchen gespielt.' ) } ) : null
+				completed.size >= total ? h( 'p', { class: 'cal-alldone', text: fmt( t( 'allDone', 'Stark! Du hast alle %s gespielt.' ), ( settings.itemPlural || 'Türchen' ) ) } ) : null
 			);
 
 			var headChildren = [
@@ -333,11 +444,11 @@
 
 			// Live countdown to the next door (only during the active season).
 			var cdTime = null;
-			if ( today >= 1 && today < 24 ) {
+			if ( today >= 1 && today < ( doors.length || 24 ) ) {
 				cdTime = h( 'b', { class: 'cd-time', text: '--:--:--' } );
 				headChildren.push( h( 'div', { class: 'cal-countdown' },
 					h( 'span', { class: 'cd-dot' } ),
-					h( 'span', { class: 'cd-label', text: t( 'countdownLabel', 'Nächstes Türchen in ' ) } ),
+					h( 'span', { class: 'cd-label', text: fmt( t( 'countdownLabel', 'Nächstes %s in ' ), ( settings.itemSingular || 'Türchen' ) ) } ),
 					cdTime
 				) );
 			}
@@ -353,6 +464,20 @@
 			} );
 
 			var shellChildren = [ head, grid ];
+			if ( settings.adminPreview ) {
+				shellChildren.unshift( h( 'div', { class: 'advk-admin-note',
+					text: t( 'adminPreviewNote', 'Adminvorschau: Für dich sind alle Türchen entsperrt und spielbar — Besucher sehen die normale Tages-Sperre.' ) } ) );
+			}
+			if ( settings.share ) {
+				var pageUrl = ( ( window.location && window.location.origin ) || '' ) + ( ( window.location && window.location.pathname ) || '' );
+				var sb = shareButtons( pageUrl );
+				if ( sb ) {
+					shellChildren.push( h( 'div', { class: 'advk-share-row' },
+						h( 'span', { class: 'advk-share-label', text: t( 'shareCalendar', 'Kalender teilen:' ) } ),
+						sb
+					) );
+				}
+			}
 			if ( settings.credit ) {
 				shellChildren.push( h( 'div', { class: 'cal-credit' },
 					h( 'a', {
@@ -369,7 +494,7 @@
 		function makeDoor( d ) {
 			var state = dayState( d.day );
 			var done = completed.has( d.day );
-			var locked = state === 'future';
+			var locked = state === 'future' && ! settings.adminPreview;
 			var doorStyle = settings.doorStyle || 'classic';
 			var hasImg = !! ( d.image && String( d.image ).length );
 			var cls = 'door door--' + doorStyle + ( hasImg ? ' door--custom' : '' ) + ' state--' + state + ( done ? ' is-done' : '' );
@@ -393,7 +518,7 @@
 			var btn = h( 'button', {
 				class: cls,
 				disabled: locked,
-				'aria-label': locked ? fmt( t( 'doorLockedAria', 'Türchen %s — noch geschlossen' ), d.day ) : fmt( t( 'doorOpenAria', 'Türchen %s öffnen' ), d.day ),
+				'aria-label': locked ? fmt( t( 'doorLockedAria', '%1$s %2$s — noch geschlossen' ), ( settings.itemSingular || 'Türchen' ), d.day ) : fmt( t( 'doorOpenAria', '%1$s %2$s öffnen' ), ( settings.itemSingular || 'Türchen' ), d.day ),
 				onClick: function () { if ( ! locked ) { openFlow( d ); } }
 			} );
 			if ( state === 'today' ) {
@@ -422,6 +547,7 @@
 		}
 
 		renderCalendar();
+		if ( settings.particles === 'snow' ) { startSnow( appEl ); }
 	}
 
 	/* ============================================================
@@ -431,21 +557,34 @@
 		var quizMode = settings.quizMode || 'guided';
 		var quiz = Array.isArray( data.quiz ) ? data.quiz : [];
 
+		// Participation is only allowed on the door's own day. Past doors can
+		// still be opened (sponsor + prize) but show an "entry closed" notice
+		// instead of the quiz/form. The server enforces the same rule.
+		var todayDay = parseInt( DATA.today, 10 ) || 0;
+		var canEnter = ( parseInt( data.day, 10 ) === todayDay ) || !! settings.adminPreview;
+
 		// Build step list (mirrors prototype).
 		var steps = [ { type: 'sponsor' }, { type: 'prize' } ];
-		if ( quizMode === 'single' ) {
-			steps.push( { type: 'quizAll' } );
+		if ( canEnter ) {
+			if ( data.donateUrl ) {
+				steps.push( { type: 'donate' } );
+			}
+			if ( quizMode === 'single' ) {
+				steps.push( { type: 'quizAll' } );
+			} else {
+				quiz.forEach( function ( _, i ) { steps.push( { type: 'quiz', qIndex: i } ); } );
+			}
+			steps.push( { type: 'social' } );
+			steps.push( { type: 'form' } );
+			steps.push( { type: 'done' } );
 		} else {
-			quiz.forEach( function ( _, i ) { steps.push( { type: 'quiz', qIndex: i } ); } );
+			steps.push( { type: 'expired' } );
 		}
-		steps.push( { type: 'social' } );
-		steps.push( { type: 'form' } );
-		steps.push( { type: 'done' } );
 
 		var idx = 0;
 		var answers = {};            // qIndex -> selectedIndex
 		var followed = new Set();
-		var form = { first: '', last: '', email: '', consent: false, hp: '', newsletter: false, reminder: false };
+		var form = { first: '', last: '', email: '', consent: false, hp: '', newsletter: false, reminder: false, turnstileToken: '' };
 		var touched = false;
 		var submitting = false;
 		var losnr = '';
@@ -543,6 +682,7 @@
 			payload.append( 'elapsed', Math.round( ( Date.now() - startTime ) / 1000 ) );
 			payload.append( 'newsletter', form.newsletter ? '1' : '0' );
 			payload.append( 'reminder', form.reminder ? '1' : '0' );
+			payload.append( 'turnstile_token', form.turnstileToken || '' );
 			if ( inboundRef ) { payload.append( 'ref', inboundRef ); }
 
 			fetch( DATA.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: payload } )
@@ -614,38 +754,74 @@
 				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'sponsorEyebrow', 'Heutiger Partner' ) } ) );
 				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'sponsorTitle', 'Präsentiert von …' ) } ) );
 				var logoBox = h( 'div', { class: 'sponsor-logo' } );
-				if ( data.logo ) {
-					logoBox.appendChild( h( 'img', { src: data.logo, alt: data.sponsor } ) );
+				var logoInner = data.logo
+					? h( 'img', { src: data.logo, alt: data.sponsor } )
+					: logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) );
+				if ( data.sponsorUrl ) {
+					// Linked sponsor logo — opens the sponsor's site in a new tab.
+					logoBox.appendChild( h( 'a', {
+						class: 'sponsor-logo-link',
+						href: data.sponsorUrl,
+						target: '_blank',
+						rel: 'noopener nofollow',
+						title: data.sponsor
+					}, logoInner ) );
 				} else {
-					logoBox.appendChild( logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) ) );
+					logoBox.appendChild( logoInner );
 				}
 				logoBox.appendChild( h( 'div', { class: 'sponsor-name', style: 'margin-top:10px', text: data.sponsor } ) );
 				frag.appendChild( logoBox );
 				frag.appendChild( h( 'p', { class: 'step-text', text: data.sponsorText } ) );
+				var pCount = ( Array.isArray( data.prizes ) && data.prizes.length ) ? data.prizes.length : 1;
+				var teaserPrize = pCount > 1 ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pCount ) : data.prize;
 				frag.appendChild( h( 'div', { class: 'teaser' },
 					h( 'span', { class: 'ti' }, icon( 'gift', 22 ) ),
 					h( 'div', {},
 						h( 'small', { text: t( 'teaserLabel', 'Heute zu gewinnen' ) } ),
-						h( 'b', { text: data.prize } )
+						h( 'b', { text: teaserPrize } )
 					)
 				) );
 			} else if ( step.type === 'prize' ) {
-				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'prizeEyebrow', 'Der Gewinn' ) } ) );
-				frag.appendChild( h( 'h2', { class: 'step-title', text: data.prize } ) );
-				var img = h( 'div', { class: 'prize-img' } );
-				if ( data.prizeImage ) {
-					img.appendChild( h( 'img', { src: data.prizeImage, alt: data.prize } ) );
-				} else {
-					img.appendChild( prizePlaceholder( fmt( t( 'prizePhotoAlt', 'Gewinn-Foto · %s' ), data.prize ) ) );
-				}
-				frag.appendChild( img );
-				if ( data.value ) {
-					frag.appendChild( h( 'span', { class: 'prize-value' },
-						h( 'span', { class: 'dot' } ),
-						document.createTextNode( fmt( t( 'prizeValue', 'Warenwert %s' ), data.value ) )
-					) );
-				}
-				frag.appendChild( h( 'p', { class: 'step-text', text: data.prizeText } ) );
+				var prizes = ( Array.isArray( data.prizes ) && data.prizes.length )
+					? data.prizes
+					: [ { title: data.prize, text: data.prizeText, value: data.value, image: data.prizeImage } ];
+				var multi = prizes.length > 1;
+				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: multi ? t( 'prizesEyebrow', 'Die Gewinne' ) : t( 'prizeEyebrow', 'Der Gewinn' ) } ) );
+				frag.appendChild( h( 'h2', { class: 'step-title', text: multi ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), prizes.length ) : prizes[ 0 ].title } ) );
+
+				prizes.forEach( function ( p, i ) {
+					var card = h( 'div', { class: multi ? 'prize-card' : '' } );
+					if ( multi ) {
+						card.appendChild( h( 'div', { class: 'prize-card-head' },
+							h( 'span', { class: 'prize-idx', text: String( i + 1 ) } ),
+							h( 'b', { text: p.title } )
+						) );
+					}
+					var img = h( 'div', { class: 'prize-img' } );
+					if ( p.image ) {
+						var pSrc = p.image, pAlt = p.title;
+						img.appendChild( h( 'img', {
+							src: pSrc,
+							alt: pAlt,
+							class: 'zoomable',
+							title: t( 'zoomHint', 'Zum Vergrößern klicken' ),
+							onClick: function () { openLightbox( pSrc, pAlt ); }
+						} ) );
+					} else {
+						img.appendChild( prizePlaceholder( fmt( t( 'prizePhotoAlt', 'Gewinn-Foto · %s' ), p.title ) ) );
+					}
+					card.appendChild( img );
+					if ( p.value ) {
+						card.appendChild( h( 'span', { class: 'prize-value' },
+							h( 'span', { class: 'dot' } ),
+							document.createTextNode( fmt( t( 'prizeValue', 'Warenwert %s' ), p.value ) )
+						) );
+					}
+					if ( p.text ) {
+						card.appendChild( h( 'p', { class: 'step-text', text: p.text } ) );
+					}
+					frag.appendChild( card );
+				} );
 			} else if ( step.type === 'quiz' ) {
 				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'quizEyebrow', 'Mitmachen' ) } ) );
 				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'quizTitle', 'Quizfrage' ) } ) );
@@ -755,11 +931,20 @@
 						h( 'span', { text: settings.reminder.label || t( 'remFallback', 'Erinnere mich an neue Türchen.' ) } )
 					) );
 				}
+
+				// Cloudflare Turnstile widget (rendered once the DOM node exists).
+				if ( settings.turnstile && settings.turnstile.enabled && settings.turnstile.siteKey ) {
+					var tsBox = h( 'div', { class: 'advk-turnstile', style: 'margin-top:14px' } );
+					frag.appendChild( tsBox );
+					setTimeout( function () {
+						renderTurnstile( tsBox, settings.turnstile.siteKey, function ( tok ) { form.turnstileToken = tok; } );
+					}, 0 );
+				}
 			} else if ( step.type === 'done' ) {
 				var wrap = h( 'div', { class: 'done-wrap' },
 					h( 'div', { class: 'done-seal' }, icon( 'check', 40 ) ),
 					h( 'h2', { class: 'step-title', style: 'margin-bottom:8px', text: t( 'doneTitle', 'Du bist dabei!' ) } ),
-					h( 'p', { class: 'step-text', style: 'margin-bottom:18px', html: fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an Türchen %1$s. Wir drücken die Daumen für den %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>' ) } ),
+					h( 'p', { class: 'step-text', style: 'margin-bottom:18px', html: fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>', esc( settings.itemSingular || 'Türchen' ) ) } ),
 					h( 'div', { class: 'losnr-label', text: t( 'losnrLabel', 'Deine Los-Nummer' ) } ),
 					h( 'div', { class: 'losnr', text: losnr } ),
 					h( 'p', { class: 'step-text', style: 'margin-top:14px;font-size:13.5px', text: fmt( t( 'confirmSent', 'Eine Bestätigung haben wir an %s gesendet.' ), form.email || t( 'yourEmail', 'deine E-Mail' ) ) } )
@@ -781,9 +966,27 @@
 					frag.appendChild( h( 'div', { class: 'advk-ref' },
 						h( 'div', { class: 'advk-ref-title', text: t( 'inviteTitle', 'Freunde einladen' ) } ),
 						h( 'p', { class: 'step-text', style: 'margin:4px 0 10px;font-size:13.5px', text: t( 'inviteText', 'Teile deinen persönlichen Link — jede Teilnahme über deinen Link zählt als Empfehlung.' ) } ),
-						h( 'div', { class: 'advk-ref-row' }, refInput, copyBtn )
+						h( 'div', { class: 'advk-ref-row' }, refInput, copyBtn ),
+						settings.share ? shareButtons( refUrl ) : null
 					) );
 				}
+			} else if ( step.type === 'donate' ) {
+				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'donateEyebrow', 'Gutes tun & Extra-Chance' ) } ) );
+				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'donateTitle', 'Spenden & Zusatzlos sichern' ) } ) );
+				frag.appendChild( h( 'p', { class: 'step-text', text: data.donateText || t( 'donateText', 'Mit einer Spende erhältst du ein Zusatzlos — eine zweite Gewinnchance. Bei einer größeren Spende gibt es sogar einen Direktgewinn.' ) } ) );
+				frag.appendChild( h( 'a', {
+					class: 'donate-btn',
+					href: data.donateUrl,
+					target: '_blank',
+					rel: 'noopener nofollow'
+				}, icon( 'gift', 20 ), document.createTextNode( ' ' + t( 'donateBtn', 'Jetzt spenden' ) ) ) );
+				frag.appendChild( h( 'p', { class: 'donate-note', text: t( 'donateNote', 'Die Spende läuft über PayPal. Dein Zusatzlos bzw. der Direktgewinn wird nach Zahlungseingang berücksichtigt.' ) } ) );
+			} else if ( step.type === 'expired' ) {
+				frag.appendChild( h( 'div', { class: 'done-wrap' },
+					h( 'div', { class: 'expired-seal' }, icon( 'lock', 34 ) ),
+					h( 'h2', { class: 'step-title', style: 'margin-bottom:8px', text: t( 'expiredTitle', 'Teilnahme nicht mehr möglich' ) } ),
+					h( 'p', { class: 'step-text', text: t( 'expiredText', 'Dieses Türchen kann nur am jeweiligen Tag gespielt werden. Ansehen geht weiterhin — eine Teilnahme ist leider nicht mehr möglich.' ) } )
+				) );
 			}
 			return frag;
 		}
@@ -792,7 +995,7 @@
 		function footer() {
 			var step = steps[ idx ];
 			var foot = h( 'div', { class: 'flow-foot' } );
-			if ( step.type === 'done' ) {
+			if ( step.type === 'done' || step.type === 'expired' ) {
 				foot.appendChild( h( 'button', { class: 'btn btn-primary', text: t( 'toCalendar', 'Zum Kalender' ), onClick: close } ) );
 				return foot;
 			}
@@ -826,7 +1029,7 @@
 				h( 'div', { class: 'flow-meta' },
 					h( 'span', { class: 'flow-daytag' },
 						h( 'b', { text: String( data.day ) } ),
-						document.createTextNode( t( 'december', 'Dezember' ) )
+						document.createTextNode( settings.periodLabel || t( 'december', 'Dezember' ) )
 					),
 					h( 'button', { class: 'flow-close', 'aria-label': t( 'close', 'Schließen' ), onClick: close }, icon( 'close', 20 ) )
 				)

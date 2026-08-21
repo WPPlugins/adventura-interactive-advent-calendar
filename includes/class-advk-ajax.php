@@ -43,8 +43,16 @@ class ADVK_Ajax {
 		}
 
 		$day = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
-		if ( $day < 1 || $day > 24 ) {
+		if ( $day < 1 || $day > ADVK_Data::door_count() ) {
 			wp_send_json_error( array( 'message' => __( 'Ungültiges Türchen.', 'adventura-interactive-advent-calendar' ) ) );
+		}
+
+		// Participation is only allowed on the door's own day. Enforced here on
+		// the server so it cannot be bypassed by a crafted request; the frontend
+		// mirrors this by hiding the entry form on other days. Logged-in admins
+		// bypass this so they can preview/test every door.
+		if ( ! current_user_can( 'manage_options' ) && $day !== ADVK_Data::today_day() ) {
+			wp_send_json_error( array( 'message' => __( 'Die Teilnahme ist nur am jeweiligen Tag des Türchens möglich.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 
 		$first   = sanitize_text_field( wp_unslash( $_POST['first'] ?? '' ) );
@@ -60,6 +68,14 @@ class ADVK_Ajax {
 		}
 		if ( ! $consent ) {
 			wp_send_json_error( array( 'message' => __( 'Bitte bestätige den Datenschutz.', 'adventura-interactive-advent-calendar' ) ) );
+		}
+
+		// Cloudflare Turnstile check (skipped for logged-in admins so they can test).
+		if ( ! empty( $opts['turnstile_enabled'] ) && '' !== trim( (string) $opts['turnstile_secret_key'] ) && ! current_user_can( 'manage_options' ) ) {
+			$token = isset( $_POST['turnstile_token'] ) ? sanitize_text_field( wp_unslash( $_POST['turnstile_token'] ) ) : '';
+			if ( ! $this->verify_turnstile( $token, (string) $opts['turnstile_secret_key'] ) ) {
+				wp_send_json_error( array( 'message' => __( 'Bot-Prüfung fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.', 'adventura-interactive-advent-calendar' ) ) );
+			}
 		}
 
 		// Optionally block a second participation per e-mail and day.
@@ -116,6 +132,18 @@ class ADVK_Ajax {
 			}
 		}
 
+		// Consent proof: record which terms/privacy targets were shown at the
+		// moment of consent (they may change later), alongside the timestamp
+		// (created_at) and IP already stored on the entry.
+		$consent_ref_parts = array();
+		if ( ! empty( $opts['terms_url'] ) ) {
+			$consent_ref_parts[] = 'AGB: ' . $opts['terms_url'];
+		}
+		if ( ! empty( $opts['privacy_url'] ) ) {
+			$consent_ref_parts[] = 'Datenschutz: ' . $opts['privacy_url'];
+		}
+		$consent_ref = implode( ' | ', $consent_ref_parts );
+
 		$id = ADVK_Entries::insert(
 			array(
 				'day'             => $day,
@@ -131,6 +159,7 @@ class ADVK_Ajax {
 				'ref_code'        => $ref_code,
 				'referred_by'     => $referred_by,
 				'ip'              => $this->client_ip(),
+				'consent_ref'     => $consent_ref,
 			)
 		);
 
@@ -178,6 +207,35 @@ class ADVK_Ajax {
 	private function client_ip() {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		return substr( $ip, 0, 100 );
+	}
+
+	/**
+	 * Verify a Cloudflare Turnstile token against the siteverify endpoint.
+	 *
+	 * @param string $token  Token from the widget.
+	 * @param string $secret Turnstile secret key.
+	 * @return bool True when the token is valid.
+	 */
+	private function verify_turnstile( $token, $secret ) {
+		if ( '' === $token ) {
+			return false;
+		}
+		$resp = wp_remote_post(
+			'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+			array(
+				'timeout' => 10,
+				'body'    => array(
+					'secret'   => $secret,
+					'response' => $token,
+					'remoteip' => $this->client_ip(),
+				),
+			)
+		);
+		if ( is_wp_error( $resp ) ) {
+			return false;
+		}
+		$data = json_decode( wp_remote_retrieve_body( $resp ), true );
+		return is_array( $data ) && ! empty( $data['success'] );
 	}
 
 	/**

@@ -68,7 +68,11 @@ final class ADVK_Plugin {
 		$reminders = new ADVK_Reminders();
 		$reminders->hooks();
 
+		// Run on both admin and front end so the schema is migrated before any
+		// frontend entry is stored after an in-place update (the version check
+		// makes this a no-op once migrated).
 		add_action( 'admin_init', array( $this, 'maybe_upgrade_db' ) );
+		add_action( 'init', array( $this, 'maybe_upgrade_db' ) );
 	}
 
 	/**

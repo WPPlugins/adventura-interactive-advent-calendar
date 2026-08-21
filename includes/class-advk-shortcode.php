@@ -14,7 +14,131 @@ class ADVK_Shortcode {
 
 	public function hooks() {
 		add_shortcode( 'advk_calendar', array( $this, 'render' ) );
+		add_shortcode( 'advk_winners', array( $this, 'render_winners' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
+		add_action( 'wp_head', array( $this, 'output_og_tags' ), 5 );
+	}
+
+	/**
+	 * Output Open Graph / Twitter meta for a page that embeds the calendar, so
+	 * shares look good. Uses the calendar's own title/subtitle and an optional
+	 * share image (falling back to the site icon).
+	 */
+	public function output_og_tags() {
+		if ( ! is_singular() ) {
+			return;
+		}
+		$post = get_post();
+		if ( ! $post ) {
+			return;
+		}
+		$has = has_shortcode( (string) $post->post_content, 'advk_calendar' )
+			|| has_block( 'adventura/calendar', $post );
+		if ( ! $has ) {
+			return;
+		}
+
+		$opts  = ADVK_Settings::get_options();
+		$title = trim( (string) $opts['title_line1'] . ' ' . (string) $opts['title_line2'] );
+		if ( '' === $title ) {
+			$title = get_the_title( $post );
+		}
+		$desc  = (string) $opts['subtitle'];
+		$image = '';
+		if ( ! empty( $opts['share_image_id'] ) ) {
+			$image = (string) wp_get_attachment_image_url( (int) $opts['share_image_id'], 'large' );
+		}
+		if ( '' === $image && ! empty( $opts['share_image_url'] ) ) {
+			$image = (string) $opts['share_image_url']; // legacy fallback
+		}
+		if ( '' === $image && function_exists( 'get_site_icon_url' ) ) {
+			$image = get_site_icon_url( 512 );
+		}
+		$url = get_permalink( $post );
+
+		echo "\n";
+		printf( '<meta property="og:type" content="website" />%s', "\n" );
+		printf( '<meta property="og:title" content="%s" />%s', esc_attr( $title ), "\n" );
+		if ( '' !== $desc ) {
+			printf( '<meta property="og:description" content="%s" />%s', esc_attr( $desc ), "\n" );
+		}
+		printf( '<meta property="og:url" content="%s" />%s', esc_url( $url ), "\n" );
+		if ( '' !== $image ) {
+			printf( '<meta property="og:image" content="%s" />%s', esc_url( $image ), "\n" );
+		}
+		printf( '<meta name="twitter:card" content="%s" />%s', '' !== $image ? 'summary_large_image' : 'summary', "\n" );
+	}
+
+	/**
+	 * `[advk_winners]` — a public, privacy-friendly winners list. Shows the day,
+	 * the winner's first name + last initial, and the prize. Attributes: `day`
+	 * (0 = all), `limit` (0 = no limit).
+	 *
+	 * @param array $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function render_winners( $atts ) {
+		$atts = shortcode_atts(
+			array( 'day' => 0, 'limit' => 0 ),
+			$atts,
+			'advk_winners'
+		);
+		$day   = max( 0, min( 24, (int) $atts['day'] ) );
+		$limit = max( 0, (int) $atts['limit'] );
+
+		$winners = ADVK_Entries::query(
+			array(
+				'per_page'     => $limit > 0 ? $limit : 100000,
+				'offset'       => 0,
+				'day'          => $day,
+				'winners_only' => true,
+				'orderby'      => 'day',
+				'order'        => 'ASC',
+			)
+		);
+
+		$opts       = ADVK_Settings::get_options();
+		$theme      = in_array( $opts['theme'], array( 'beere', 'tanne', 'amber', 'winter', 'halloween', 'ostern', 'custom' ), true ) ? $opts['theme'] : 'beere';
+		$vars       = $this->layout_css_vars( $opts );
+		if ( 'custom' === $theme ) {
+			$color_vars = $this->custom_css_vars( $opts );
+			if ( '' !== $color_vars ) {
+				$vars .= ';' . $color_vars;
+			}
+		}
+		$style_attr = '' !== $vars ? ' style="' . esc_attr( $vars ) . '"' : '';
+
+		wp_enqueue_style( 'advk-frontend' );
+
+		ob_start();
+		echo '<div class="advk-app advk-winners-wrap" data-theme="' . esc_attr( $theme ) . '"' . $style_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- attrs escaped above.
+		echo '<div class="advk-winners">';
+		echo '<h2 class="advk-winners-title">' . esc_html__( 'Unsere Gewinner', 'adventura-interactive-advent-calendar' ) . '</h2>';
+
+		if ( empty( $winners ) ) {
+			echo '<p class="advk-winners-empty">' . esc_html__( 'Die Gewinner werden hier bekannt gegeben, sobald die Auslosung erfolgt ist.', 'adventura-interactive-advent-calendar' ) . '</p>';
+		} else {
+			echo '<ul class="advk-winners-list">';
+			foreach ( $winners as $w ) {
+				$name  = trim( (string) $w->first_name );
+				$last  = trim( (string) $w->last_name );
+				if ( '' !== $last ) {
+					$name .= ' ' . mb_substr( $last, 0, 1 ) . '.';
+				}
+				$prize = ADVK_Winners::prize_for_winner( (int) $w->day, (int) $w->id );
+
+				echo '<li class="advk-winner-item">';
+				echo '<span class="advk-winner-day">' . esc_html( trim( (string) $opts['item_singular'] . ' ' . (int) $w->day ) ) . '</span>';
+				echo '<span class="advk-winner-name">' . esc_html( $name ) . '</span>';
+				if ( '' !== $prize ) {
+					echo '<span class="advk-winner-prize">' . esc_html( $prize ) . '</span>';
+				}
+				echo '</li>';
+			}
+			echo '</ul>';
+		}
+		echo '</div></div>';
+		return ob_get_clean();
 	}
 
 	public function register_assets() {
@@ -104,16 +228,33 @@ class ADVK_Shortcode {
 				}
 			}
 
+			// Prizes are public display data; expose the whole list.
+			$prizes = array();
+			if ( isset( $d['prizes'] ) && is_array( $d['prizes'] ) ) {
+				foreach ( $d['prizes'] as $p ) {
+					$prizes[] = array(
+						'title' => isset( $p['title'] ) ? $p['title'] : '',
+						'text'  => isset( $p['text'] ) ? $p['text'] : '',
+						'value' => isset( $p['value'] ) ? $p['value'] : '',
+						'image' => isset( $p['image'] ) ? $p['image'] : '',
+					);
+				}
+			}
+
 			$out[] = array(
 				'day'         => (int) $d['day'],
 				'sponsor'     => $d['sponsor'],
 				'sponsorText' => $d['sponsorText'],
+				'sponsorUrl'  => isset( $d['sponsorUrl'] ) ? esc_url_raw( $d['sponsorUrl'] ) : '',
 				'prize'       => $d['prize'],
 				'prizeText'   => $d['prizeText'],
 				'value'       => $d['value'],
+				'prizes'      => $prizes,
 				'logo'        => $d['logo'],
 				'prizeImage'  => $d['prizeImage'],
 				'image'       => isset( $d['image'] ) ? $d['image'] : '',
+				'donateUrl'   => isset( $d['donateUrl'] ) ? esc_url_raw( $d['donateUrl'] ) : '',
+				'donateText'  => isset( $d['donateText'] ) ? $d['donateText'] : '',
 				'social'      => $offered,
 				'socialUrls'  => $social_urls,
 				'quiz'        => $quiz,
@@ -137,7 +278,7 @@ class ADVK_Shortcode {
 		);
 
 		// Validate attribute overrides against known values.
-		$theme      = in_array( $atts['theme'], array( 'beere', 'tanne', 'amber', 'custom' ), true ) ? $atts['theme'] : $opts['theme'];
+		$theme      = in_array( $atts['theme'], array( 'beere', 'tanne', 'amber', 'winter', 'halloween', 'ostern', 'custom' ), true ) ? $atts['theme'] : $opts['theme'];
 		$layout     = in_array( $atts['layout'], array( 'grid', 'scene' ), true ) ? $atts['layout'] : $opts['layout'];
 		$door_style = in_array( $atts['door_style'], array( 'classic', 'ornament', 'gift' ), true ) ? $atts['door_style'] : $opts['door_style'];
 		$quiz_mode  = in_array( $atts['quiz_mode'], array( 'guided', 'single' ), true ) ? $atts['quiz_mode'] : $opts['quiz_mode'];
@@ -153,6 +294,11 @@ class ADVK_Shortcode {
 				'layout'    => $layout,
 				'doorStyle' => $door_style,
 				'quizMode'  => $quiz_mode,
+				'count'         => ADVK_Data::door_count(),
+				'itemSingular'  => (string) $opts['item_singular'],
+				'itemPlural'    => (string) $opts['item_plural'],
+				'periodLabel'   => (string) $opts['period_label'],
+				'particles'     => (string) $opts['particles'],
 				'year'      => (int) $opts['year'],
 				'eyebrow'   => ( isset( $opts['eyebrow'] ) && '' !== trim( (string) $opts['eyebrow'] ) ) ? $opts['eyebrow'] : 'Adventura',
 				'title1'    => $opts['title_line1'],
@@ -168,6 +314,13 @@ class ADVK_Shortcode {
 				) : false,
 				'referral'  => ! empty( $opts['referral_enabled'] ),
 				'credit'    => ! empty( $opts['credit_badge'] ),
+				'share'     => ! empty( $opts['share_enabled'] ),
+				// Logged-in admins may open and play through every door regardless
+				// of the date (preview/testing). The server mirrors this bypass.
+				'adminPreview' => current_user_can( 'manage_options' ),
+				'turnstile'    => ( ! empty( $opts['turnstile_enabled'] ) && '' !== trim( (string) $opts['turnstile_site_key'] ) )
+					? array( 'enabled' => true, 'siteKey' => (string) $opts['turnstile_site_key'] )
+					: false,
 			),
 			'i18n'     => self::ui_strings(),
 		);
@@ -175,6 +328,17 @@ class ADVK_Shortcode {
 		wp_enqueue_style( 'advk-frontend' );
 		wp_enqueue_script( 'advk-frontend' );
 		wp_localize_script( 'advk-frontend', 'ADVK_DATA', $data );
+
+		// Cloudflare Turnstile widget script (explicit render), only when enabled.
+		if ( ! empty( $opts['turnstile_enabled'] ) && '' !== trim( (string) $opts['turnstile_site_key'] ) ) {
+			wp_enqueue_script(
+				'advk-turnstile',
+				'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+				array(),
+				null, // versionless CDN script
+				true
+			);
+		}
 
 		$vars = $this->layout_css_vars( $opts );
 		if ( 'custom' === $theme ) {
@@ -218,18 +382,25 @@ class ADVK_Shortcode {
 
 		return array(
 			// Calendar header / progress.
-			/* translators: %s: total number of doors (e.g. 24). */
-			'playedSuffix'    => __( ' von %s Türchen gespielt', 'adventura-interactive-advent-calendar' ),
+			/* translators: 1: number played so far, 2: item noun (plural, e.g. Türchen). */
+			'playedSuffix'    => __( ' von %1$s %2$s gespielt', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: number of consecutive days played. */
 			'streak'          => __( '🔥 Serie: %s', 'adventura-interactive-advent-calendar' ),
-			'allDone'         => __( 'Stark! Du hast alle Türchen gespielt.', 'adventura-interactive-advent-calendar' ),
-			'countdownLabel'  => __( 'Nächstes Türchen in ', 'adventura-interactive-advent-calendar' ),
-			/* translators: %s: door number (1–24). */
-			'doorOpenAria'    => __( 'Türchen %s öffnen', 'adventura-interactive-advent-calendar' ),
-			/* translators: %s: door number (1–24). */
-			'doorLockedAria'  => __( 'Türchen %s — noch geschlossen', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: item noun (plural, e.g. Türchen). */
+			'allDone'         => __( 'Stark! Du hast alle %s gespielt.', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: item noun (singular, e.g. Türchen). */
+			'countdownLabel'  => __( 'Nächstes %s in ', 'adventura-interactive-advent-calendar' ),
+			/* translators: 1: item noun (singular), 2: number. */
+			'doorOpenAria'    => __( '%1$s %2$s öffnen', 'adventura-interactive-advent-calendar' ),
+			/* translators: 1: item noun (singular), 2: number. */
+			'doorLockedAria'  => __( '%1$s %2$s — noch geschlossen', 'adventura-interactive-advent-calendar' ),
 			'today'           => __( 'Heute', 'adventura-interactive-advent-calendar' ),
 			'december'        => __( 'Dezember', 'adventura-interactive-advent-calendar' ),
+			'adminPreviewNote' => __( 'Adminvorschau: Für dich sind alle Türchen entsperrt und spielbar — Besucher sehen die normale Tages-Sperre.', 'adventura-interactive-advent-calendar' ),
+			'zoomHint'        => __( 'Zum Vergrößern klicken', 'adventura-interactive-advent-calendar' ),
+			'shareText'       => __( 'Mach mit beim Gewinnspiel!', 'adventura-interactive-advent-calendar' ),
+			'shareEmail'      => __( 'E-Mail', 'adventura-interactive-advent-calendar' ),
+			'shareCalendar'   => __( 'Kalender teilen:', 'adventura-interactive-advent-calendar' ),
 
 			// Validation / errors.
 			'errFirst'        => __( 'Bitte Vornamen angeben.', 'adventura-interactive-advent-calendar' ),
@@ -238,6 +409,10 @@ class ADVK_Shortcode {
 			'errConsent'      => __( 'Bitte Datenschutz bestätigen.', 'adventura-interactive-advent-calendar' ),
 			'errGeneric'      => __( 'Es ist ein Fehler aufgetreten. Bitte versuche es erneut.', 'adventura-interactive-advent-calendar' ),
 			'errNetwork'      => __( 'Verbindungsfehler. Bitte versuche es erneut.', 'adventura-interactive-advent-calendar' ),
+
+			// Entry closed (door opened on a day other than its own).
+			'expiredTitle'    => __( 'Teilnahme nicht mehr möglich', 'adventura-interactive-advent-calendar' ),
+			'expiredText'     => __( 'Dieses Türchen kann nur am jeweiligen Tag gespielt werden. Ansehen geht weiterhin — eine Teilnahme ist leider nicht mehr möglich.', 'adventura-interactive-advent-calendar' ),
 
 			// Quiz.
 			/* translators: 1: current question number, 2: total questions. */
@@ -257,6 +432,9 @@ class ADVK_Shortcode {
 
 			// Prize.
 			'prizeEyebrow'    => __( 'Der Gewinn', 'adventura-interactive-advent-calendar' ),
+			'prizesEyebrow'   => __( 'Die Gewinne', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: number of prizes. */
+			'prizesTitle'     => __( '%s Preise zu gewinnen', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: prize name. */
 			'prizePhotoAlt'   => __( 'Gewinn-Foto · %s', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: monetary value of the prize. */
@@ -272,6 +450,13 @@ class ADVK_Shortcode {
 			'socialFollowing' => __( 'Folge ich ✓', 'adventura-interactive-advent-calendar' ),
 			'socialFollow'    => __( 'Folgen', 'adventura-interactive-advent-calendar' ),
 			'socialSkipNote'  => __( 'Du kannst diesen Schritt einfach überspringen.', 'adventura-interactive-advent-calendar' ),
+
+			// Donation (optional step).
+			'donateEyebrow'   => __( 'Gutes tun & Extra-Chance', 'adventura-interactive-advent-calendar' ),
+			'donateTitle'     => __( 'Spenden & Zusatzlos sichern', 'adventura-interactive-advent-calendar' ),
+			'donateText'      => __( 'Mit einer Spende erhältst du ein Zusatzlos — eine zweite Gewinnchance. Bei einer größeren Spende gibt es sogar einen Direktgewinn.', 'adventura-interactive-advent-calendar' ),
+			'donateBtn'       => __( 'Jetzt spenden', 'adventura-interactive-advent-calendar' ),
+			'donateNote'      => __( 'Die Spende läuft über PayPal. Dein Zusatzlos bzw. der Direktgewinn wird nach Zahlungseingang berücksichtigt.', 'adventura-interactive-advent-calendar' ),
 
 			// Form.
 			'formEyebrow'     => __( 'Letzter Schritt', 'adventura-interactive-advent-calendar' ),
@@ -291,7 +476,8 @@ class ADVK_Shortcode {
 			// Done / referral.
 			'doneTitle'       => __( 'Du bist dabei!', 'adventura-interactive-advent-calendar' ),
 			/* translators: 1: door number, 2: prize name (already wrapped in bold). */
-			'doneText'        => __( 'Vielen Dank für deine Teilnahme an Türchen %1$s. Wir drücken die Daumen für den %2$s.', 'adventura-interactive-advent-calendar' ),
+			/* translators: 1: day number, 2: prize name (bold), 3: item noun (singular). */
+			'doneText'        => __( 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.', 'adventura-interactive-advent-calendar' ),
 			'losnrLabel'      => __( 'Deine Los-Nummer', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: e-mail address the confirmation was sent to. */
 			'confirmSent'     => __( 'Eine Bestätigung haben wir an %s gesendet.', 'adventura-interactive-advent-calendar' ),

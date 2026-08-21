@@ -273,22 +273,49 @@ class ADVK_Data {
 	 *
 	 * @return array
 	 */
+	/**
+	 * Configured number of doors/items (1..31, default 24).
+	 *
+	 * @return int
+	 */
+	public static function door_count() {
+		$opts  = ADVK_Settings::get_options();
+		$count = isset( $opts['door_count'] ) ? (int) $opts['door_count'] : 24;
+		return max( 1, min( 31, $count ) );
+	}
+
 	public static function default_calendar() {
 		$raw      = self::raw_doors();
 		$festive  = self::festive_questions();
 		$calendar = array();
+		$count    = self::door_count();
+		$rawN     = count( $raw );
 
-		foreach ( $raw as $i => $d ) {
+		for ( $i = 0; $i < $count; $i++ ) {
+			$d = $raw[ $i % $rawN ]; // cycle the built-in content if count > built-ins
+			$prizes = array(
+				array(
+					'title' => $d['prize'],
+					'text'  => $d['prizeText'],
+					'value' => $d['value'],
+					'image' => '',
+				),
+			);
 			$calendar[] = array(
 				'day'         => $i + 1,
 				'sponsor'     => $d['sponsor'],
 				'sponsorText' => $d['sponsorText'],
+				'sponsorUrl'  => '',
 				'prize'       => $d['prize'],
 				'prizeText'   => $d['prizeText'],
 				'value'       => $d['value'],
+				'prizes'      => $prizes,
+				'winnerCount' => 1,
 				'logo'        => '',
 				'prizeImage'  => '',
 				'image'       => '',
+				'donateUrl'   => '',
+				'donateText'  => '',
 				'social'      => $d['social'],
 				'socialUrls'  => array(),
 				'quiz'        => array( $d['q'], $festive[ $i % count( $festive ) ] ),
@@ -317,16 +344,35 @@ class ADVK_Data {
 	 */
 	public static function today_day() {
 		$opts     = ADVK_Settings::get_options();
+		$count    = self::door_count();
 		$override = isset( $opts['today_override'] ) ? (int) $opts['today_override'] : 0;
-		if ( $override >= 1 && $override <= 24 ) {
+		if ( $override >= 1 && $override <= $count ) {
 			return $override;
 		}
 
-		$now   = current_time( 'timestamp' );
+		$mode = isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent';
+		$now  = current_time( 'timestamp' );
+
+		if ( 'startdate' === $mode ) {
+			// One item unlocks per day from the configured start date.
+			$start = isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '';
+			if ( '' === $start ) {
+				return 0;
+			}
+			$start_ts = strtotime( $start . ' 00:00:00' );
+			$today_ts = strtotime( wp_date( 'Y-m-d', $now ) . ' 00:00:00' );
+			if ( ! $start_ts || $today_ts < $start_ts ) {
+				return 0;
+			}
+			$days = (int) floor( ( $today_ts - $start_ts ) / DAY_IN_SECONDS ) + 1;
+			return max( 0, min( $count, $days ) );
+		}
+
+		// Advent mode: derive from the December date.
 		$month = (int) wp_date( 'n', $now );
 		$day   = (int) wp_date( 'j', $now );
 		if ( 12 === $month && $day >= 1 ) {
-			return min( 24, $day );
+			return min( $count, $day );
 		}
 
 		return 0;
@@ -345,11 +391,13 @@ class ADVK_Data {
 			$by_day[ $d['day'] ] = $d;
 		}
 
+		$count = self::door_count();
+
 		$posts = get_posts(
 			array(
 				'post_type'      => ADVK_Doors_CPT::POST_TYPE,
 				'post_status'    => 'publish',
-				'numberposts'    => 24,
+				'numberposts'    => 31,
 				'meta_key'       => '_advk_day',
 				'orderby'        => 'meta_value_num',
 				'order'          => 'ASC',
@@ -358,10 +406,17 @@ class ADVK_Data {
 
 		foreach ( $posts as $post ) {
 			$day = (int) get_post_meta( $post->ID, '_advk_day', true );
-			if ( $day < 1 || $day > 24 ) {
+			if ( $day < 1 || $day > $count ) {
 				continue;
 			}
 			$by_day[ $day ] = self::door_from_post( $post, $day );
+		}
+
+		// Only expose exactly the configured number of days (1..count).
+		foreach ( array_keys( $by_day ) as $d ) {
+			if ( $d < 1 || $d > $count ) {
+				unset( $by_day[ $d ] );
+			}
 		}
 
 		ksort( $by_day );
@@ -395,20 +450,93 @@ class ADVK_Data {
 		$prize_id = (int) get_post_meta( $post->ID, '_advk_prize_image_id', true );
 		$door_id  = (int) get_post_meta( $post->ID, '_advk_door_image_id', true );
 
+		$legacy_prize = (string) get_post_meta( $post->ID, '_advk_prize', true );
+		$legacy_text  = (string) get_post_meta( $post->ID, '_advk_prize_text', true );
+		$legacy_value = (string) get_post_meta( $post->ID, '_advk_value', true );
+
+		$prizes = self::normalize_prizes(
+			get_post_meta( $post->ID, '_advk_prizes', true ),
+			array(
+				'title'    => $legacy_prize,
+				'text'     => $legacy_text,
+				'value'    => $legacy_value,
+				'image_id' => $prize_id,
+			)
+		);
+
+		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( $winner_count < 1 ) {
+			$winner_count = max( 1, count( $prizes ) );
+		}
+
+		$first = isset( $prizes[0] ) ? $prizes[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image' => '' );
+
 		return array(
 			'day'         => $day,
 			'sponsor'     => get_the_title( $post ),
 			'sponsorText' => (string) get_post_meta( $post->ID, '_advk_sponsor_text', true ),
-			'prize'       => (string) get_post_meta( $post->ID, '_advk_prize', true ),
-			'prizeText'   => (string) get_post_meta( $post->ID, '_advk_prize_text', true ),
-			'value'       => (string) get_post_meta( $post->ID, '_advk_value', true ),
+			'sponsorUrl'  => (string) get_post_meta( $post->ID, '_advk_sponsor_url', true ),
+			'prize'       => $first['title'],
+			'prizeText'   => $first['text'],
+			'value'       => $first['value'],
+			'prizes'      => $prizes,
+			'winnerCount' => $winner_count,
 			'logo'        => $logo_id ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '',
-			'prizeImage'  => $prize_id ? (string) wp_get_attachment_image_url( $prize_id, 'large' ) : '',
+			'prizeImage'  => $first['image'],
 			'image'       => $door_id ? (string) wp_get_attachment_image_url( $door_id, 'medium' ) : '',
+			'donateUrl'   => (string) get_post_meta( $post->ID, '_advk_donate_url', true ),
+			'donateText'  => (string) get_post_meta( $post->ID, '_advk_donate_text', true ),
 			'social'      => array_values( array_intersect( $social, self::social_keys() ) ),
 			'socialUrls'  => $social_urls,
 			'quiz'        => $quiz,
 		);
+	}
+
+	/**
+	 * Normalise stored prize rows into a clean list of
+	 * { title, text, value, image } (image resolved to a URL). Falls back to a
+	 * single legacy prize (from the old single-prize meta) when no list exists,
+	 * so doors created before multi-prize support keep working unchanged.
+	 *
+	 * @param mixed $stored Raw `_advk_prizes` meta (array of rows) or empty.
+	 * @param array $legacy Legacy single-prize fallback (title/text/value/image_id).
+	 * @return array List of prize dicts (always at least one entry).
+	 */
+	public static function normalize_prizes( $stored, $legacy = array() ) {
+		$out = array();
+		if ( is_array( $stored ) ) {
+			foreach ( $stored as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$title = isset( $row['title'] ) ? (string) $row['title'] : '';
+				$text  = isset( $row['text'] ) ? (string) $row['text'] : '';
+				$value = isset( $row['value'] ) ? (string) $row['value'] : '';
+				$img   = isset( $row['image_id'] ) ? (int) $row['image_id'] : 0;
+				// Skip fully empty rows.
+				if ( '' === $title && '' === $text && '' === $value && ! $img ) {
+					continue;
+				}
+				$out[] = array(
+					'title' => $title,
+					'text'  => $text,
+					'value' => $value,
+					'image' => $img ? (string) wp_get_attachment_image_url( $img, 'large' ) : '',
+				);
+			}
+		}
+
+		if ( empty( $out ) ) {
+			$img = isset( $legacy['image_id'] ) ? (int) $legacy['image_id'] : 0;
+			$out[] = array(
+				'title' => isset( $legacy['title'] ) ? (string) $legacy['title'] : '',
+				'text'  => isset( $legacy['text'] ) ? (string) $legacy['text'] : '',
+				'value' => isset( $legacy['value'] ) ? (string) $legacy['value'] : '',
+				'image' => $img ? (string) wp_get_attachment_image_url( $img, 'large' ) : '',
+			);
+		}
+
+		return $out;
 	}
 
 	/**

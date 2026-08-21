@@ -14,3 +14,9 @@
 .advk-opt-row input[type=text] { flex:1; }
 .advk-opt-row .advk-correct { white-space:nowrap; }
 .advk-media-prev img { max-width:160px; height:auto; display:block; margin:6px 0; border:1px solid #dcdcde; border-radius:4px; }
+.advk-prizes { margin: 0 0 12px; }
+.advk-prize { border:1px solid #dcdcde; border-radius:6px; padding:14px; margin-bottom:12px; background:#fff; }
+.advk-prize-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.advk-prize-head strong { font-size:13px; }
+.advk-prize-remove { color:#b32d2e !important; text-decoration:none; }
+#advk-add-prize { margin-bottom:16px; }

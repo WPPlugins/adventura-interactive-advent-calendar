@@ -38,6 +38,7 @@ class ADVK_Entries {
 			ref_code VARCHAR(20) NOT NULL DEFAULT '',
 			referred_by VARCHAR(20) NOT NULL DEFAULT '',
 			ip VARCHAR(100) NOT NULL DEFAULT '',
+			consent_ref VARCHAR(255) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			KEY day (day),
 			KEY email (email),
@@ -75,8 +76,9 @@ class ADVK_Entries {
 				'ref_code'        => isset( $data['ref_code'] ) ? $data['ref_code'] : '',
 				'referred_by'     => isset( $data['referred_by'] ) ? $data['referred_by'] : '',
 				'ip'              => $data['ip'],
+				'consent_ref'     => isset( $data['consent_ref'] ) ? $data['consent_ref'] : '',
 			),
-			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s' )
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : false;
 	}
@@ -109,6 +111,23 @@ class ADVK_Entries {
 		}
 		$table = self::table_name();
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE referred_by = %s", $code ) );
+	}
+
+	/**
+	 * Name of the participant who owns a referral code (the referrer), or ''.
+	 *
+	 * @param string $code Referral code.
+	 * @return string
+	 */
+	public static function name_for_ref_code( $code ) {
+		global $wpdb;
+		$code = (string) $code;
+		if ( '' === $code ) {
+			return '';
+		}
+		$table = self::table_name();
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT first_name, last_name FROM {$table} WHERE ref_code = %s LIMIT 1", $code ) );
+		return $row ? trim( $row->first_name . ' ' . $row->last_name ) : '';
 	}
 
 	/**
@@ -313,6 +332,93 @@ class ADVK_Entries {
 
 		$wpdb->update( $table, array( 'is_winner' => 1 ), array( 'id' => (int) $id ), array( '%d' ), array( '%d' ) );
 		return self::get( $id );
+	}
+
+	/**
+	 * Draw several distinct winners for a day at once (excludes entries that are
+	 * already winners, so repeated draws never pick the same person twice).
+	 * Returns the newly-marked winners in draw order.
+	 *
+	 * @param int  $day          Door day.
+	 * @param int  $count        How many winners to draw.
+	 * @param bool $correct_only Only among fully-correct entries.
+	 * @return array Entry objects (may be fewer than $count if not enough entries).
+	 */
+	public static function draw_winners( $day, $count, $correct_only = false ) {
+		global $wpdb;
+		$table = self::table_name();
+		$count = max( 1, (int) $count );
+
+		$where = 'day = %d AND is_winner = 0';
+		$prep  = array( (int) $day );
+		if ( $correct_only ) {
+			$where .= ' AND total_questions > 0 AND correct_count = total_questions';
+		}
+		$prep[] = $count;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is a fixed literal string built above; all values are bound via $prep.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE {$where} ORDER BY RAND() LIMIT %d", $prep ) );
+
+		$winners = array();
+		foreach ( $ids as $id ) {
+			$wpdb->update( $table, array( 'is_winner' => 1 ), array( 'id' => (int) $id ), array( '%d' ), array( '%d' ) );
+			$winners[] = self::get( (int) $id );
+		}
+		return $winners;
+	}
+
+	/**
+	 * All eligible entry ids for a day (not yet winners), for weighted drawing.
+	 *
+	 * @param int  $day          Door day.
+	 * @param bool $correct_only Only fully-correct entries.
+	 * @return int[]
+	 */
+	public static function eligible_ids( $day, $correct_only = false ) {
+		global $wpdb;
+		$table = self::table_name();
+		$where = 'day = %d AND is_winner = 0';
+		$prep  = array( (int) $day );
+		if ( $correct_only ) {
+			$where .= ' AND total_questions > 0 AND correct_count = total_questions';
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is a fixed literal; values bound via $prep.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE {$where}", $prep ) );
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/** @return array Donation amounts: [ entry_id => amount (float) ]. */
+	public static function get_donations() {
+		$m = get_option( 'advk_donations', array() );
+		return is_array( $m ) ? $m : array();
+	}
+
+	/**
+	 * Donation amount recorded for an entry (0 when none).
+	 *
+	 * @param int $id Entry id.
+	 * @return float
+	 */
+	public static function donation_for( $id ) {
+		$m = self::get_donations();
+		return isset( $m[ (int) $id ] ) ? (float) $m[ (int) $id ] : 0.0;
+	}
+
+	/**
+	 * Record (or clear, when amount ≤ 0) a donation for an entry.
+	 *
+	 * @param int   $id     Entry id.
+	 * @param float $amount Donation amount in euros.
+	 */
+	public static function set_donation( $id, $amount ) {
+		$m      = self::get_donations();
+		$amount = (float) $amount;
+		if ( $amount > 0 ) {
+			$m[ (int) $id ] = round( $amount, 2 );
+		} else {
+			unset( $m[ (int) $id ] );
+		}
+		update_option( 'advk_donations', $m, false );
 	}
 
 	/**

@@ -5,9 +5,9 @@ Author URI: https://www.dimendia.de
 Plugin URI: https://www.dimendia.de/apps.html
 Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,8 @@ prototype (light, warm, modern).
 * Configurable: color theme (Berry/Fir/Amber/Custom colors), layout (Grid/Staggered), door style (Tile/Circle/Gift), quiz mode (Guided/Single page).
 * Custom colors: accent, background and text color freely selectable via color picker.
 * Statistics dashboard with key figures and a bar chart of entries per door.
+* Multiple prizes per door, with a configurable number of winners; the draw distributes the prizes across the winners.
+* Optional per-door PayPal donation button; recorded donations grant an extra lot and, above a threshold, a guaranteed direct-win prize.
 * Winner draw: random pick per door, optionally only among "all correct", winner list with CSV export.
 * Email confirmation to participants (template with placeholders) and optional admin notification.
 * Prevents duplicate entries: one entry per email per door.
@@ -53,6 +55,10 @@ Optional attributes override the settings per page:
 
 For a preview outside December, a fixed day (1–24) can be set under
 *Adventura → Settings → "Force today's door"*.
+
+To publish a public winners list, add the shortcode:
+
+`[advk_winners]`
 
 == Frequently Asked Questions ==
 
@@ -109,8 +115,17 @@ once, at the moment the entry is submitted with the opt-in checked. No data is
 sent for participants who do not opt in, and nothing is sent if the integration
 is disabled or no API key is set.
 
-You can choose one of the following providers. Each is a third-party service
-with its own terms and privacy policy; please review them before enabling:
+**Cloudflare Turnstile (optional bot protection).** When you enable Turnstile
+under *Adventura → Settings → Cloudflare Turnstile* and enter your own site and
+secret keys, the entry form loads the Turnstile widget script from
+challenges.cloudflare.com, and on submit the plugin sends the widget token (and
+the visitor's IP address) to Cloudflare's siteverify endpoint to check that the
+submission is not a bot. This happens only while Turnstile is enabled. Service
+by Cloudflare, Inc.: Terms of Service: https://www.cloudflare.com/website-terms/
+— Privacy Policy: https://www.cloudflare.com/privacypolicy/
+
+You can choose one of the following newsletter providers. Each is a third-party
+service with its own terms and privacy policy; please review them before enabling:
 
 * Mailchimp — email marketing service. Used to add opted-in participants to a
   Mailchimp audience/list. Data sent: email address, first name, last name.
@@ -128,6 +143,28 @@ with its own terms and privacy policy; please review them before enabling:
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.2.0 =
+* New: multiple prizes per door. Add as many prizes as you like (title, text, value, image) in the door editor.
+* New: set the number of winners to draw per door. The draw distributes the prizes across the winners (e.g. 5 prizes / 5 winners = one each; 3 prizes / 1 winner = all three).
+* The winner list and CSV export now show the prize assigned to each winner.
+* Existing single-prize doors keep working unchanged (shown as one prize).
+* New: optional per-door PayPal donation button. Donations are recorded manually under "Entries" (amount per participant); any donation grants an extra lot (double chance in the draw) and a donation at or above a configurable threshold grants a guaranteed direct-win prize.
+* Entries are now only accepted on the door's own day — enforced on the server (not just hidden in the browser). Past doors can still be opened and viewed, but show an "entry closed" notice instead of the form; future doors stay locked.
+* New: logged-in admins can open and play through every door regardless of the date (preview/testing); visitors still see the normal per-day lock.
+* New: prize images can be clicked to open a full-size lightbox.
+* New: the entries list (and CSV export) now show a "Referral" column — whether a participant joined via someone's invite link, plus their own referral code and invite count.
+* New: notify winners by e-mail. On the Draw page, one click e-mails the drawn winners their assigned prize (styled HTML mail, editable template); a "notified" status and re-send protection are tracked.
+* New: consent logging. Each entry stores the consent timestamp, IP address and which terms/privacy targets were shown; the CSV export includes them as proof.
+* The admin entries and draw tables now use the full window width.
+* New: public winners list via the [advk_winners] shortcode (shows day, first name + last initial, and prize).
+* New: social sharing — share buttons for the personal referral link (WhatsApp, Facebook, X, e-mail) plus Open Graph/Twitter meta on the calendar page (optional share image in the settings).
+* New: optional Cloudflare Turnstile bot protection (privacy-friendly, no Google) in addition to the honeypot/time-trap — enable it and add your own keys under Settings.
+* New: use the calendar beyond December. Configure the number of fields (1–31), rename "Türchen" to anything (e.g. "Easter nest"), and choose an unlock mode: Advent (December date) or a free start date (one field per day from a chosen date).
+* New: extra themes (Winter, Halloween, Easter) and an optional snow particle effect.
+* Improved: redesigned HTML e-mails with a configurable logo, a styled footer text (imprint/address) and an accent header; reminder mails keep the one-click unsubscribe link.
+* New: live e-mail preview in the settings — pick confirmation, reminder or winner and see exactly how the mail will look with your current logo, footer and text.
+* New: double opt-in for the reminder e-mails (on by default) — subscribers must confirm via an e-mail link before any reminder is sent, so consent is provable (GDPR).
 
 = 1.1.0 =
 * New: choose how many doors per row (3, 4, 6 or 8) in the settings.

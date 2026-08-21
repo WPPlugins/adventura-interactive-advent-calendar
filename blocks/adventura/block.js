@@ -44,6 +44,9 @@
 				{ label: 'Beere', value: 'beere' },
 				{ label: 'Tanne', value: 'tanne' },
 				{ label: 'Amber', value: 'amber' },
+				{ label: 'Winter', value: 'winter' },
+				{ label: 'Halloween', value: 'halloween' },
+				{ label: 'Ostern', value: 'ostern' },
 				{ label: __( 'Eigene Farben', 'adventura-interactive-advent-calendar' ), value: 'custom' }
 			];
 			var layoutOpts = [ inherit,
