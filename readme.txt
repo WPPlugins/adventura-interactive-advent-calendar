@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,37 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.2.9 =
+* Fix: force the winners row padding/spacing with higher specificity so host themes that style content list items can no longer squash the day badge against the border.
+
+= 1.2.8 =
+* Change: in the public winners list the prize now sits right after the name (with a middot separator) instead of being pushed to the far right of the row.
+* Hardening: winners rows reset list markers/margins so the day badge keeps its spacing regardless of the host theme.
+
+= 1.2.7 =
+* Fix: more padding in the public winners list so the day badge no longer sits tight against the row border.
+* New: optional setting to show winners' full name instead of "Firstname L." (off by default, privacy-friendly).
+
+= 1.2.6 =
+* Fix: the [advk_winners] "Unsere Gewinner" heading was clipped with some themes/fonts — more line height so it always shows fully.
+
+= 1.2.5 =
+* New: when marking a winner by hand in the Entries list you can assign one of the door's prizes; removing the winner clears the assignment.
+* New: the Settings "Usage" box now also documents the [advk_winners] shortcode (public winners list) and its day/limit attributes.
+
+= 1.2.4 =
+* New: pick winners by hand directly in the Entries list — each row has a "Mark as winner" / "remove" toggle, so you don't have to use the random draw.
+
+= 1.2.3 =
+* New: manually add a participant on the Entries page ("Teilnehmer hinzufügen") — day, name, e-mail, optional donation, consent flag, and an optional confirmation e-mail.
+* Fix: bullet/numbered lists in the sponsor/prize/donation text now show their markers on the front end (some themes reset list styling).
+
+= 1.2.2 =
+* New: sponsor description, prize description and donation text now accept standard HTML — paragraphs, bold/italic, links, bullet/numbered lists and images. Blank lines become paragraphs automatically.
+* New: an "Insert image" button on each of those fields adds a picture straight from the media library; such images are click-to-enlarge (lightbox) in the calendar.
+* New: when a sponsor website is set, the sponsor name (below the logo) becomes the link, with a small external-link icon; the logo itself is shown a little larger.
+* Improved: clearer wording on the optional "Follow" step (it now notes that following raises the chances of winning).
 
 = 1.2.0 =
 * New: multiple prizes per door. Add as many prizes as you like (title, text, value, image) in the door editor.

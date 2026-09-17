@@ -26,6 +26,41 @@
 		frame.open();
 	} );
 
+	/* Insert an <img> tag into the nearest rich-text textarea (sponsor / prize /
+	   donation description). The frontend makes such images click-to-enlarge. */
+	$( document ).on( 'click', '.advk-insert-img', function ( e ) {
+		e.preventDefault();
+		var $ta = $( this ).closest( '.advk-field' ).find( 'textarea' ).first();
+		if ( ! $ta.length ) { return; }
+
+		var imgFrame = wp.media( {
+			title: 'Bild einfügen',
+			button: { text: 'Einfügen' },
+			multiple: false,
+		} );
+
+		imgFrame.on( 'select', function () {
+			var att = imgFrame.state().get( 'selection' ).first().toJSON();
+			var url = ( att.sizes && att.sizes.large ) ? att.sizes.large.url : att.url;
+			var alt = ( att.alt || att.title || '' ).replace( /"/g, '&quot;' );
+			var tag = '<img src="' + url + '" alt="' + alt + '" />';
+
+			var el = $ta.get( 0 );
+			var start = el.selectionStart;
+			var end   = el.selectionEnd;
+			if ( typeof start === 'number' && typeof end === 'number' ) {
+				el.value = el.value.slice( 0, start ) + tag + el.value.slice( end );
+				el.selectionStart = el.selectionEnd = start + tag.length;
+			} else {
+				el.value += tag;
+			}
+			$ta.trigger( 'change' );
+			el.focus();
+		} );
+
+		imgFrame.open();
+	} );
+
 	$( document ).on( 'click', '.advk-media-clear', function ( e ) {
 		e.preventDefault();
 		var $btn = $( this );

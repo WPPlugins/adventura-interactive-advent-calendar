@@ -83,6 +83,7 @@ class ADVK_Settings {
 			'grid_columns'   => 6,
 			'calendar_width' => 'normal',
 			'credit_badge'   => 0,
+			'winners_full_name' => 0,
 			'share_enabled'  => 1,
 			'share_image_id' => 0,
 			'share_image_url' => '',
@@ -256,6 +257,7 @@ class ADVK_Settings {
 		$out['calendar_width'] = in_array( $input['calendar_width'] ?? '', $widths, true ) ? $input['calendar_width'] : $d['calendar_width'];
 
 		$out['credit_badge'] = empty( $input['credit_badge'] ) ? 0 : 1;
+		$out['winners_full_name'] = empty( $input['winners_full_name'] ) ? 0 : 1;
 		$out['share_enabled'] = empty( $input['share_enabled'] ) ? 0 : 1;
 		$out['share_image_id'] = isset( $input['share_image_id'] ) ? (int) $input['share_image_id'] : 0;
 		$out['share_image_url'] = isset( $input['share_image_url'] ) ? esc_url_raw( trim( (string) $input['share_image_url'] ) ) : '';
@@ -428,6 +430,13 @@ class ADVK_Settings {
 							<td>
 								<label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'credit_badge' ) ); ?>" value="1" <?php checked( $o['credit_badge'], 1 ); ?> /> <?php esc_html_e( 'Kleinen Hinweis „Adventura Plugin by DIMENDIA“ unter dem Kalender anzeigen (verlinkt auf dimendia.de)', 'adventura-interactive-advent-calendar' ); ?></label>
 								<p class="description"><?php esc_html_e( 'Optional. Standardmäßig aus, aber super hilfreich für den Entwickler dieses kostenlosen Plugins.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Gewinner-Namen', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td>
+								<label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'winners_full_name' ) ); ?>" value="1" <?php checked( $o['winners_full_name'], 1 ); ?> /> <?php esc_html_e( 'In der öffentlichen Gewinnerliste ([advk_winners]) den vollständigen Namen anzeigen', 'adventura-interactive-advent-calendar' ); ?></label>
+								<p class="description"><?php esc_html_e( 'Standardmäßig aus: es wird nur „Vorname + erster Buchstabe des Nachnamens“ angezeigt (datensparsam, DSGVO-freundlich). Vollständige Namen nur mit Einwilligung der Teilnehmer veröffentlichen.', 'adventura-interactive-advent-calendar' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -894,10 +903,33 @@ class ADVK_Settings {
 
 			<div class="advk-card">
 				<h2><?php esc_html_e( 'Verwendung', 'adventura-interactive-advent-calendar' ); ?></h2>
+
+				<h3 style="margin-top:0;"><?php esc_html_e( 'Kalender einbinden', 'adventura-interactive-advent-calendar' ); ?></h3>
 				<p><?php esc_html_e( 'Füge den Kalender mit folgendem Shortcode in eine Seite ein:', 'adventura-interactive-advent-calendar' ); ?></p>
 				<p><code>[advk_calendar]</code></p>
 				<p><?php esc_html_e( 'Optionale Attribute überschreiben die Einstellungen pro Seite, z. B.:', 'adventura-interactive-advent-calendar' ); ?></p>
 				<p><code>[advk_calendar theme="tanne" layout="scene" door_style="ornament" quiz_mode="single"]</code></p>
+				<p class="description">
+					<?php esc_html_e( 'Attribute:', 'adventura-interactive-advent-calendar' ); ?>
+					<code>theme</code> (beere, tanne, amber, winter, halloween, ostern, custom),
+					<code>layout</code> (grid, scene), <code>door_style</code> (classic, ornament, gift),
+					<code>quiz_mode</code> (guided, single).
+				</p>
+				<p class="description"><?php esc_html_e( 'Alternativ steht der Gutenberg-Block „Adventura" zur Verfügung.', 'adventura-interactive-advent-calendar' ); ?></p>
+
+				<hr style="margin:16px 0;" />
+
+				<h3><?php esc_html_e( 'Gewinner anzeigen', 'adventura-interactive-advent-calendar' ); ?></h3>
+				<p><?php esc_html_e( 'Öffentliche, datensparsame Gewinnerliste (Türchen, Vorname + erster Buchstabe des Nachnamens, Preis):', 'adventura-interactive-advent-calendar' ); ?></p>
+				<p><code>[advk_winners]</code></p>
+				<p><?php esc_html_e( 'Optional nur ein Türchen oder eine begrenzte Anzahl anzeigen:', 'adventura-interactive-advent-calendar' ); ?></p>
+				<p><code>[advk_winners day="3" limit="10"]</code></p>
+				<p class="description">
+					<?php esc_html_e( 'Attribute:', 'adventura-interactive-advent-calendar' ); ?>
+					<code>day</code> <?php esc_html_e( '(0 = alle Tage)', 'adventura-interactive-advent-calendar' ); ?>,
+					<code>limit</code> <?php esc_html_e( '(0 = ohne Begrenzung)', 'adventura-interactive-advent-calendar' ); ?>.
+					<?php esc_html_e( 'Es werden nur ausgeloste bzw. manuell markierte Gewinner angezeigt.', 'adventura-interactive-advent-calendar' ); ?>
+				</p>
 			</div>
 			</div><!-- .advk-settings-main -->
 

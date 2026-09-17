@@ -155,6 +155,7 @@ class ADVK_Doors_CPT {
 		<div class="advk-field">
 			<label class="advk-label" for="advk_sponsor_text"><?php esc_html_e( 'Text über den Sponsor', 'adventura-interactive-advent-calendar' ); ?></label>
 			<textarea id="advk_sponsor_text" name="advk_sponsor_text"><?php echo esc_textarea( $sponsor_text ); ?></textarea>
+				<button type="button" class="button advk-insert-img"><?php esc_html_e( 'Bild einfügen', 'adventura-interactive-advent-calendar' ); ?></button> <p class="description"><?php echo esc_html__( 'HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
 		<div class="advk-field">
@@ -202,6 +203,7 @@ class ADVK_Doors_CPT {
 		<div class="advk-field">
 			<label class="advk-label" for="advk_donate_text"><?php esc_html_e( 'Text am Spenden-Button', 'adventura-interactive-advent-calendar' ); ?></label>
 			<textarea id="advk_donate_text" name="advk_donate_text" placeholder="<?php esc_attr_e( 'z. B. Spende für die Kinderkrebsstiftung — jede Spende = ein Zusatzlos, ab 50 € ein Überraschungspaket.', 'adventura-interactive-advent-calendar' ); ?>"><?php echo esc_textarea( $donate_text ); ?></textarea>
+				<button type="button" class="button advk-insert-img"><?php esc_html_e( 'Bild einfügen', 'adventura-interactive-advent-calendar' ); ?></button> <p class="description"><?php echo esc_html__( 'HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
 		<div class="advk-field">
@@ -292,6 +294,7 @@ class ADVK_Doors_CPT {
 			<div class="advk-field">
 				<label class="advk-label"><?php esc_html_e( 'Text über den Gewinn', 'adventura-interactive-advent-calendar' ); ?></label>
 				<textarea name="<?php echo esc_attr( $name ); ?>[text]"><?php echo esc_textarea( $text ); ?></textarea>
+					<button type="button" class="button advk-insert-img"><?php esc_html_e( 'Bild einfügen', 'adventura-interactive-advent-calendar' ); ?></button> <p class="description"><?php echo esc_html__( 'HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 			<div class="advk-grid2">
 				<div class="advk-field">
@@ -327,7 +330,7 @@ class ADVK_Doors_CPT {
 			update_post_meta( $post_id, '_advk_day', $day );
 		}
 
-		update_post_meta( $post_id, '_advk_sponsor_text', sanitize_textarea_field( wp_unslash( $_POST['advk_sponsor_text'] ?? '' ) ) );
+		update_post_meta( $post_id, '_advk_sponsor_text', wp_kses_post( wp_unslash( $_POST['advk_sponsor_text'] ?? '' ) ) );
 		update_post_meta( $post_id, '_advk_sponsor_url', esc_url_raw( wp_unslash( $_POST['advk_sponsor_url'] ?? '' ) ) );
 		// Prizes (multi-prize). Sanitize every field; drop fully-empty rows.
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized in the loop below.
@@ -338,7 +341,7 @@ class ADVK_Doors_CPT {
 				continue;
 			}
 			$title = sanitize_text_field( $row['title'] ?? '' );
-			$text  = sanitize_textarea_field( $row['text'] ?? '' );
+			$text  = wp_kses_post( $row['text'] ?? '' );
 			$value = sanitize_text_field( $row['value'] ?? '' );
 			$imgid = isset( $row['image_id'] ) ? (int) $row['image_id'] : 0;
 			if ( '' === $title && '' === $text && '' === $value && ! $imgid ) {
@@ -363,7 +366,7 @@ class ADVK_Doors_CPT {
 		update_post_meta( $post_id, '_advk_logo_id', isset( $_POST['advk_logo_id'] ) ? (int) $_POST['advk_logo_id'] : 0 );
 		update_post_meta( $post_id, '_advk_door_image_id', isset( $_POST['advk_door_image_id'] ) ? (int) $_POST['advk_door_image_id'] : 0 );
 		update_post_meta( $post_id, '_advk_donate_url', esc_url_raw( wp_unslash( $_POST['advk_donate_url'] ?? '' ) ) );
-		update_post_meta( $post_id, '_advk_donate_text', sanitize_textarea_field( wp_unslash( $_POST['advk_donate_text'] ?? '' ) ) );
+		update_post_meta( $post_id, '_advk_donate_text', wp_kses_post( wp_unslash( $_POST['advk_donate_text'] ?? '' ) ) );
 
 		// Social channels.
 		$allowed = ADVK_Data::social_keys();

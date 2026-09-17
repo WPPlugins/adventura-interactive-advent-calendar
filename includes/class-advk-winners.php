@@ -285,6 +285,44 @@ class ADVK_Winners {
 		return isset( $m[ (int) $day ][ (int) $entry_id ] ) ? (string) $m[ (int) $day ][ (int) $entry_id ] : '';
 	}
 
+	/**
+	 * Assign (or, with an empty label, clear) the prize for a winner entry.
+	 * Used when a winner is picked/edited by hand from the entries list.
+	 *
+	 * @param int    $day      Door day.
+	 * @param int    $entry_id Entry id.
+	 * @param string $label    Prize label ('' clears the assignment).
+	 */
+	public static function set_prize_for_winner( $day, $entry_id, $label ) {
+		$day      = (int) $day;
+		$entry_id = (int) $entry_id;
+		$label    = (string) $label;
+
+		$m = self::get_prize_map();
+		if ( ! isset( $m[ $day ] ) || ! is_array( $m[ $day ] ) ) {
+			$m[ $day ] = array();
+		}
+		if ( '' === $label ) {
+			unset( $m[ $day ][ $entry_id ] );
+		} else {
+			$m[ $day ][ $entry_id ] = $label;
+		}
+		if ( empty( $m[ $day ] ) ) {
+			unset( $m[ $day ] );
+		}
+		self::save_prize_map( $m );
+	}
+
+	/**
+	 * Remove any stored prize assignment for a winner entry.
+	 *
+	 * @param int $day      Door day.
+	 * @param int $entry_id Entry id.
+	 */
+	public static function clear_prize_for_winner( $day, $entry_id ) {
+		self::set_prize_for_winner( $day, $entry_id, '' );
+	}
+
 	public function handle_toggle() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'adventura-interactive-advent-calendar' ) );

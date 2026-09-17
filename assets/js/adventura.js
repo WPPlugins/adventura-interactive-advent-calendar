@@ -87,6 +87,24 @@
 		document.body.appendChild( ov );
 	}
 
+	/* ---------- rich text (admin HTML) with click-to-enlarge images ---------- */
+	/* Render an admin-authored HTML string as a .step-text block and make every
+	   embedded <img> open in the lightbox on click. */
+	function makeRichText( htmlStr, extraClass ) {
+		var el = h( 'div', { class: 'step-text' + ( extraClass ? ' ' + extraClass : '' ), html: htmlStr } );
+		var imgs = el.querySelectorAll( 'img' );
+		Array.prototype.forEach.call( imgs, function ( im ) {
+			im.classList.add( 'zoomable' );
+			if ( ! im.getAttribute( 'title' ) ) {
+				im.setAttribute( 'title', t( 'zoomHint', 'Zum Vergrößern klicken' ) );
+			}
+			im.addEventListener( 'click', function () {
+				openLightbox( im.currentSrc || im.src, im.alt || '' );
+			} );
+		} );
+		return el;
+	}
+
 	/* ---------- particles (snow) ---------- */
 	function startSnow( appEl ) {
 		if ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) { return; }
@@ -184,6 +202,7 @@
 		star: '<path d="M12 2.2l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.9 6.2 20.4l1.5-6.5-5-4.4 6.6-.6z"/>',
 		close: '<path d="M6 6l12 12M18 6L6 18"/>',
 		chevron: '<path d="M9 6l6 6-6 6"/>',
+		external: '<path d="M13 4h7v7"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
 		arrowLeft: '<path d="M15 6l-6 6 6 6"/>',
 		gift: '<rect x="3.5" y="8.5" width="17" height="12" rx="1.6"/><path d="M3.5 12.5h17M12 8.5v12"/><path d="M12 8.5C9.5 8.5 7.5 7 7.5 5.4 7.5 4.3 8.4 4 9 4c2 0 3 4.5 3 4.5zM12 8.5c2.5 0 4.5-1.5 4.5-3.1C16.5 4.3 15.6 4 15 4c-2 0-3 4.5-3 4.5z"/>',
 		instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.1" fill="currentColor" stroke="none"/>',
@@ -754,24 +773,37 @@
 				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'sponsorEyebrow', 'Heutiger Partner' ) } ) );
 				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'sponsorTitle', 'Präsentiert von …' ) } ) );
 				var logoBox = h( 'div', { class: 'sponsor-logo' } );
-				var logoInner = data.logo
-					? h( 'img', { src: data.logo, alt: data.sponsor } )
-					: logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) );
+				var logoInner;
+				if ( data.logo ) {
+					// Plain logo image (not clickable). The sponsor link lives on the
+					// name below (with a link icon).
+					logoInner = h( 'img', { src: data.logo, alt: data.sponsor } );
+				} else {
+					logoInner = logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) );
+				}
+				logoBox.appendChild( logoInner );
+
+				// Sponsor name — linked to the sponsor's site (new tab) with a link
+				// icon when a URL is set, otherwise plain text.
+				var nameEl;
 				if ( data.sponsorUrl ) {
-					// Linked sponsor logo — opens the sponsor's site in a new tab.
-					logoBox.appendChild( h( 'a', {
-						class: 'sponsor-logo-link',
+					nameEl = h( 'a', {
+						class: 'sponsor-name sponsor-name-link',
+						style: 'margin-top:10px',
 						href: data.sponsorUrl,
 						target: '_blank',
 						rel: 'noopener nofollow',
-						title: data.sponsor
-					}, logoInner ) );
+						title: fmt( t( 'sponsorVisit', '%s besuchen' ), data.sponsor )
+					}, h( 'span', { class: 'sponsor-name-text', text: data.sponsor } ), icon( 'external', 20 ) );
 				} else {
-					logoBox.appendChild( logoInner );
+					nameEl = h( 'div', { class: 'sponsor-name', style: 'margin-top:10px', text: data.sponsor } );
 				}
-				logoBox.appendChild( h( 'div', { class: 'sponsor-name', style: 'margin-top:10px', text: data.sponsor } ) );
+				logoBox.appendChild( nameEl );
 				frag.appendChild( logoBox );
-				frag.appendChild( h( 'p', { class: 'step-text', text: data.sponsorText } ) );
+				if ( data.sponsorText ) {
+					// Sponsor description: standard HTML incl. images (click to enlarge).
+					frag.appendChild( makeRichText( data.sponsorText ) );
+				}
 				var pCount = ( Array.isArray( data.prizes ) && data.prizes.length ) ? data.prizes.length : 1;
 				var teaserPrize = pCount > 1 ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pCount ) : data.prize;
 				frag.appendChild( h( 'div', { class: 'teaser' },
@@ -818,7 +850,8 @@
 						) );
 					}
 					if ( p.text ) {
-						card.appendChild( h( 'p', { class: 'step-text', text: p.text } ) );
+							// Prize description: standard HTML incl. images (click to enlarge).
+							card.appendChild( makeRichText( p.text ) );
 					}
 					frag.appendChild( card );
 				} );
@@ -837,7 +870,7 @@
 			} else if ( step.type === 'social' ) {
 				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'socialEyebrow', 'Optionaler Schritt' ) } ) );
 				frag.appendChild( h( 'h2', { class: 'step-title', text: fmt( t( 'socialTitle', 'Folge %s' ), data.sponsor ) } ) );
-				frag.appendChild( h( 'p', { class: 'step-text', text: t( 'socialText', 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme.' ) } ) );
+				frag.appendChild( h( 'p', { class: 'step-text', text: t( 'socialText', 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen.' ) } ) );
 				var list = h( 'div', { class: 'soc-list' } );
 				var urls = data.socialUrls || {};
 				( data.social || [] ).forEach( function ( key ) {
@@ -861,7 +894,7 @@
 					) );
 				} );
 				frag.appendChild( list );
-				frag.appendChild( h( 'p', { class: 'soc-skip-note', text: t( 'socialSkipNote', 'Du kannst diesen Schritt einfach überspringen.' ) } ) );
+				frag.appendChild( h( 'p', { class: 'soc-skip-note', text: t( 'socialSkipNote', 'Dieser Schritt ist optional, erhöht aber die Gewinnchancen.' ) } ) );
 			} else if ( step.type === 'form' ) {
 				var e = errors();
 				var showErr = function ( k ) { return touched && e[ k ]; };
@@ -973,7 +1006,7 @@
 			} else if ( step.type === 'donate' ) {
 				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'donateEyebrow', 'Gutes tun & Extra-Chance' ) } ) );
 				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'donateTitle', 'Spenden & Zusatzlos sichern' ) } ) );
-				frag.appendChild( h( 'p', { class: 'step-text', text: data.donateText || t( 'donateText', 'Mit einer Spende erhältst du ein Zusatzlos — eine zweite Gewinnchance. Bei einer größeren Spende gibt es sogar einen Direktgewinn.' ) } ) );
+				frag.appendChild( makeRichText( data.donateText || t( 'donateText', 'Mit einer Spende erhältst du ein Zusatzlos — eine zweite Gewinnchance. Bei einer größeren Spende gibt es sogar einen Direktgewinn.' ) ) );
 				frag.appendChild( h( 'a', {
 					class: 'donate-btn',
 					href: data.donateUrl,

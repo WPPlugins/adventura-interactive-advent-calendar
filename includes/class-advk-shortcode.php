@@ -123,7 +123,8 @@ class ADVK_Shortcode {
 				$name  = trim( (string) $w->first_name );
 				$last  = trim( (string) $w->last_name );
 				if ( '' !== $last ) {
-					$name .= ' ' . mb_substr( $last, 0, 1 ) . '.';
+					// Default: privacy-friendly "Firstname L.". Optionally the full name.
+					$name .= ' ' . ( ! empty( $opts['winners_full_name'] ) ? $last : mb_substr( $last, 0, 1 ) . '.' );
 				}
 				$prize = ADVK_Winners::prize_for_winner( (int) $w->day, (int) $w->id );
 
@@ -202,6 +203,24 @@ class ADVK_Shortcode {
 	}
 
 	/**
+	 * Prepare an admin-authored rich-text field for display in the frontend.
+	 * The content is saved with wp_kses_post (only safe HTML), so here we just
+	 * turn blank lines into paragraphs (wpautop) and re-sanitise defensively.
+	 * The JS renders the result as HTML, so sponsors/prizes/donation copy may
+	 * use standard formatting (paragraphs, links, bold, lists …).
+	 *
+	 * @param string $raw Stored text (may contain HTML or plain line breaks).
+	 * @return string Display-ready HTML, or '' when empty.
+	 */
+	public static function rich_text( $raw ) {
+		$raw = (string) $raw;
+		if ( '' === trim( $raw ) ) {
+			return '';
+		}
+		return wp_kses_post( wpautop( $raw ) );
+	}
+
+	/**
 	 * Strip the hidden `correct` index from quiz data before it reaches the
 	 * browser — participants never see which answer is right.
 	 *
@@ -234,7 +253,7 @@ class ADVK_Shortcode {
 				foreach ( $d['prizes'] as $p ) {
 					$prizes[] = array(
 						'title' => isset( $p['title'] ) ? $p['title'] : '',
-						'text'  => isset( $p['text'] ) ? $p['text'] : '',
+						'text'  => self::rich_text( isset( $p['text'] ) ? $p['text'] : '' ),
 						'value' => isset( $p['value'] ) ? $p['value'] : '',
 						'image' => isset( $p['image'] ) ? $p['image'] : '',
 					);
@@ -244,17 +263,17 @@ class ADVK_Shortcode {
 			$out[] = array(
 				'day'         => (int) $d['day'],
 				'sponsor'     => $d['sponsor'],
-				'sponsorText' => $d['sponsorText'],
+				'sponsorText' => self::rich_text( $d['sponsorText'] ),
 				'sponsorUrl'  => isset( $d['sponsorUrl'] ) ? esc_url_raw( $d['sponsorUrl'] ) : '',
 				'prize'       => $d['prize'],
-				'prizeText'   => $d['prizeText'],
+				'prizeText'   => self::rich_text( $d['prizeText'] ),
 				'value'       => $d['value'],
 				'prizes'      => $prizes,
 				'logo'        => $d['logo'],
 				'prizeImage'  => $d['prizeImage'],
 				'image'       => isset( $d['image'] ) ? $d['image'] : '',
 				'donateUrl'   => isset( $d['donateUrl'] ) ? esc_url_raw( $d['donateUrl'] ) : '',
-				'donateText'  => isset( $d['donateText'] ) ? $d['donateText'] : '',
+				'donateText'  => self::rich_text( isset( $d['donateText'] ) ? $d['donateText'] : '' ),
 				'social'      => $offered,
 				'socialUrls'  => $social_urls,
 				'quiz'        => $quiz,
@@ -428,6 +447,8 @@ class ADVK_Shortcode {
 			'sponsorTitle'    => __( 'Präsentiert von …', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: sponsor name. */
 			'logoAlt'         => __( 'Logo · %s', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: sponsor name. */
+			'sponsorVisit'    => __( '%s besuchen', 'adventura-interactive-advent-calendar' ),
 			'teaserLabel'     => __( 'Heute zu gewinnen', 'adventura-interactive-advent-calendar' ),
 
 			// Prize.
@@ -444,12 +465,12 @@ class ADVK_Shortcode {
 			'socialEyebrow'   => __( 'Optionaler Schritt', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: sponsor name. */
 			'socialTitle'     => __( 'Folge %s', 'adventura-interactive-advent-calendar' ),
-			'socialText'      => __( 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme.', 'adventura-interactive-advent-calendar' ),
+			'socialText'      => __( 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
 			'socialOpen'      => __( 'Profil öffnen ↗', 'adventura-interactive-advent-calendar' ),
 			'socialNow'       => __( 'Du folgst jetzt', 'adventura-interactive-advent-calendar' ),
 			'socialFollowing' => __( 'Folge ich ✓', 'adventura-interactive-advent-calendar' ),
 			'socialFollow'    => __( 'Folgen', 'adventura-interactive-advent-calendar' ),
-			'socialSkipNote'  => __( 'Du kannst diesen Schritt einfach überspringen.', 'adventura-interactive-advent-calendar' ),
+			'socialSkipNote'  => __( 'Dieser Schritt ist optional, erhöht aber die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
 
 			// Donation (optional step).
 			'donateEyebrow'   => __( 'Gutes tun & Extra-Chance', 'adventura-interactive-advent-calendar' ),
