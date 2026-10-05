@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.9
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,9 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.3.0 =
+* New: settings to show or hide sponsors and prizes independently. Turn both off for a plain "doors + text" calendar (the door opens and shows just the text, no sponsor branding and no prize).
 
 = 1.2.9 =
 * Fix: force the winners row padding/spacing with higher specificity so host themes that style content list items can no longer squash the day badge against the border.

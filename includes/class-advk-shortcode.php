@@ -333,6 +333,8 @@ class ADVK_Shortcode {
 				) : false,
 				'referral'  => ! empty( $opts['referral_enabled'] ),
 				'credit'    => ! empty( $opts['credit_badge'] ),
+				'showSponsor' => ! empty( $opts['show_sponsor'] ),
+				'showPrizes'  => ! empty( $opts['show_prizes'] ),
 				'share'     => ! empty( $opts['share_enabled'] ),
 				// Logged-in admins may open and play through every door regardless
 				// of the date (preview/testing). The server mirrors this bypass.
@@ -499,6 +501,8 @@ class ADVK_Shortcode {
 			/* translators: 1: door number, 2: prize name (already wrapped in bold). */
 			/* translators: 1: day number, 2: prize name (bold), 3: item noun (singular). */
 			'doneText'        => __( 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.', 'adventura-interactive-advent-calendar' ),
+			/* translators: 1: day number, 2: item noun (singular). */
+			'doneTextNoPrize' => __( 'Vielen Dank für deine Teilnahme an %2$s %1$s.', 'adventura-interactive-advent-calendar' ),
 			'losnrLabel'      => __( 'Deine Los-Nummer', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: e-mail address the confirmation was sent to. */
 			'confirmSent'     => __( 'Eine Bestätigung haben wir an %s gesendet.', 'adventura-interactive-advent-calendar' ),

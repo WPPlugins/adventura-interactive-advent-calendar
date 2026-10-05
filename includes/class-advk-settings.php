@@ -84,6 +84,8 @@ class ADVK_Settings {
 			'calendar_width' => 'normal',
 			'credit_badge'   => 0,
 			'winners_full_name' => 0,
+			'show_sponsor'   => 1,
+			'show_prizes'    => 1,
 			'share_enabled'  => 1,
 			'share_image_id' => 0,
 			'share_image_url' => '',
@@ -258,6 +260,8 @@ class ADVK_Settings {
 
 		$out['credit_badge'] = empty( $input['credit_badge'] ) ? 0 : 1;
 		$out['winners_full_name'] = empty( $input['winners_full_name'] ) ? 0 : 1;
+		$out['show_sponsor'] = empty( $input['show_sponsor'] ) ? 0 : 1;
+		$out['show_prizes']  = empty( $input['show_prizes'] ) ? 0 : 1;
 		$out['share_enabled'] = empty( $input['share_enabled'] ) ? 0 : 1;
 		$out['share_image_id'] = isset( $input['share_image_id'] ) ? (int) $input['share_image_id'] : 0;
 		$out['share_image_url'] = isset( $input['share_image_url'] ) ? esc_url_raw( trim( (string) $input['share_image_url'] ) ) : '';
@@ -430,6 +434,14 @@ class ADVK_Settings {
 							<td>
 								<label><input type="checkbox" name="<?php echo esc_attr( $this->name( 'credit_badge' ) ); ?>" value="1" <?php checked( $o['credit_badge'], 1 ); ?> /> <?php esc_html_e( 'Kleinen Hinweis „Adventura Plugin by DIMENDIA“ unter dem Kalender anzeigen (verlinkt auf dimendia.de)', 'adventura-interactive-advent-calendar' ); ?></label>
 								<p class="description"><?php esc_html_e( 'Optional. Standardmäßig aus, aber super hilfreich für den Entwickler dieses kostenlosen Plugins.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Türchen-Inhalt', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td>
+								<label style="display:block;margin-bottom:6px;"><input type="checkbox" name="<?php echo esc_attr( $this->name( 'show_sponsor' ) ); ?>" value="1" <?php checked( $o['show_sponsor'], 1 ); ?> /> <?php esc_html_e( 'Sponsoren anzeigen (Logo, „Präsentiert von …“ und Sponsor-Name)', 'adventura-interactive-advent-calendar' ); ?></label>
+								<label style="display:block;"><input type="checkbox" name="<?php echo esc_attr( $this->name( 'show_prizes' ) ); ?>" value="1" <?php checked( $o['show_prizes'], 1 ); ?> /> <?php esc_html_e( 'Preise/Gewinne anzeigen (Gewinn-Schritt und „Heute zu gewinnen“)', 'adventura-interactive-advent-calendar' ); ?></label>
+								<p class="description"><?php esc_html_e( 'Beides aus = reiner „Türchen + Text“-Modus: Das Türchen öffnet und zeigt nur den Text (ohne Sponsor-Branding und ohne Gewinn). Der Text kommt weiterhin aus dem Feld „Text über den Sponsor“ im Türchen.', 'adventura-interactive-advent-calendar' ); ?></p>
 							</td>
 						</tr>
 						<tr>

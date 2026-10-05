@@ -582,8 +582,18 @@
 		var todayDay = parseInt( DATA.today, 10 ) || 0;
 		var canEnter = ( parseInt( data.day, 10 ) === todayDay ) || !! settings.adminPreview;
 
+		// Admin can hide the sponsor branding and/or the prizes (e.g. a plain
+		// "doors + text" calendar). Defaults: both shown.
+		var showSponsor = settings.showSponsor !== false;
+		var showPrizes  = settings.showPrizes !== false;
+		var hasSponsorText = !! ( data.sponsorText && String( data.sponsorText ).length );
+		// Keep the first step when there is sponsor branding OR text to show.
+		var sponsorStep = showSponsor || hasSponsorText;
+
 		// Build step list (mirrors prototype).
-		var steps = [ { type: 'sponsor' }, { type: 'prize' } ];
+		var steps = [];
+		if ( sponsorStep ) { steps.push( { type: 'sponsor' } ); }
+		if ( showPrizes ) { steps.push( { type: 'prize' } ); }
 		if ( canEnter ) {
 			if ( data.donateUrl ) {
 				steps.push( { type: 'donate' } );
@@ -593,7 +603,7 @@
 			} else {
 				quiz.forEach( function ( _, i ) { steps.push( { type: 'quiz', qIndex: i } ); } );
 			}
-			steps.push( { type: 'social' } );
+			if ( showSponsor ) { steps.push( { type: 'social' } ); } // "Folge <Sponsor>" only makes sense with sponsors
 			steps.push( { type: 'form' } );
 			steps.push( { type: 'done' } );
 		} else {
@@ -770,50 +780,50 @@
 			var frag = document.createDocumentFragment();
 
 			if ( step.type === 'sponsor' ) {
-				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'sponsorEyebrow', 'Heutiger Partner' ) } ) );
-				frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'sponsorTitle', 'Präsentiert von …' ) } ) );
-				var logoBox = h( 'div', { class: 'sponsor-logo' } );
-				var logoInner;
-				if ( data.logo ) {
-					// Plain logo image (not clickable). The sponsor link lives on the
-					// name below (with a link icon).
-					logoInner = h( 'img', { src: data.logo, alt: data.sponsor } );
-				} else {
-					logoInner = logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) );
+				if ( showSponsor ) {
+					frag.appendChild( h( 'p', { class: 'step-eyebrow', text: t( 'sponsorEyebrow', 'Heutiger Partner' ) } ) );
+					frag.appendChild( h( 'h2', { class: 'step-title', text: t( 'sponsorTitle', 'Präsentiert von …' ) } ) );
+					var logoBox = h( 'div', { class: 'sponsor-logo' } );
+					var logoInner;
+					if ( data.logo ) {
+						logoInner = h( 'img', { src: data.logo, alt: data.sponsor } );
+					} else {
+						logoInner = logoPlaceholder( fmt( t( 'logoAlt', 'Logo · %s' ), data.sponsor ) );
+					}
+					logoBox.appendChild( logoInner );
+					// Sponsor name — linked to the sponsor's site (new tab) with a link icon when a URL is set.
+					var nameEl;
+					if ( data.sponsorUrl ) {
+						nameEl = h( 'a', {
+							class: 'sponsor-name sponsor-name-link',
+							style: 'margin-top:10px',
+							href: data.sponsorUrl,
+							target: '_blank',
+							rel: 'noopener nofollow',
+							title: fmt( t( 'sponsorVisit', '%s besuchen' ), data.sponsor )
+						}, h( 'span', { class: 'sponsor-name-text', text: data.sponsor } ), icon( 'external', 20 ) );
+					} else {
+						nameEl = h( 'div', { class: 'sponsor-name', style: 'margin-top:10px', text: data.sponsor } );
+					}
+					logoBox.appendChild( nameEl );
+					frag.appendChild( logoBox );
 				}
-				logoBox.appendChild( logoInner );
-
-				// Sponsor name — linked to the sponsor's site (new tab) with a link
-				// icon when a URL is set, otherwise plain text.
-				var nameEl;
-				if ( data.sponsorUrl ) {
-					nameEl = h( 'a', {
-						class: 'sponsor-name sponsor-name-link',
-						style: 'margin-top:10px',
-						href: data.sponsorUrl,
-						target: '_blank',
-						rel: 'noopener nofollow',
-						title: fmt( t( 'sponsorVisit', '%s besuchen' ), data.sponsor )
-					}, h( 'span', { class: 'sponsor-name-text', text: data.sponsor } ), icon( 'external', 20 ) );
-				} else {
-					nameEl = h( 'div', { class: 'sponsor-name', style: 'margin-top:10px', text: data.sponsor } );
-				}
-				logoBox.appendChild( nameEl );
-				frag.appendChild( logoBox );
 				if ( data.sponsorText ) {
-					// Sponsor description: standard HTML incl. images (click to enlarge).
+					// Sponsor/door description: standard HTML incl. images (click to enlarge).
 					frag.appendChild( makeRichText( data.sponsorText ) );
 				}
-				var pCount = ( Array.isArray( data.prizes ) && data.prizes.length ) ? data.prizes.length : 1;
-				var teaserPrize = pCount > 1 ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pCount ) : data.prize;
-				frag.appendChild( h( 'div', { class: 'teaser' },
-					h( 'span', { class: 'ti' }, icon( 'gift', 22 ) ),
-					h( 'div', {},
-						h( 'small', { text: t( 'teaserLabel', 'Heute zu gewinnen' ) } ),
-						h( 'b', { text: teaserPrize } )
-					)
-				) );
-			} else if ( step.type === 'prize' ) {
+				if ( showPrizes ) {
+					var pCount = ( Array.isArray( data.prizes ) && data.prizes.length ) ? data.prizes.length : 1;
+					var teaserPrize = pCount > 1 ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pCount ) : data.prize;
+					frag.appendChild( h( 'div', { class: 'teaser' },
+						h( 'span', { class: 'ti' }, icon( 'gift', 22 ) ),
+						h( 'div', {},
+							h( 'small', { text: t( 'teaserLabel', 'Heute zu gewinnen' ) } ),
+							h( 'b', { text: teaserPrize } )
+						)
+					) );
+				}
+						} else if ( step.type === 'prize' ) {
 				var prizes = ( Array.isArray( data.prizes ) && data.prizes.length )
 					? data.prizes
 					: [ { title: data.prize, text: data.prizeText, value: data.value, image: data.prizeImage } ];
@@ -974,10 +984,13 @@
 					}, 0 );
 				}
 			} else if ( step.type === 'done' ) {
+				var doneMsg = ( showPrizes && data.prize )
+					? fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>', esc( settings.itemSingular || 'Türchen' ) )
+					: fmt( t( 'doneTextNoPrize', 'Vielen Dank für deine Teilnahme an %2$s %1$s.' ), esc( data.day ), esc( settings.itemSingular || 'Türchen' ) );
 				var wrap = h( 'div', { class: 'done-wrap' },
 					h( 'div', { class: 'done-seal' }, icon( 'check', 40 ) ),
 					h( 'h2', { class: 'step-title', style: 'margin-bottom:8px', text: t( 'doneTitle', 'Du bist dabei!' ) } ),
-					h( 'p', { class: 'step-text', style: 'margin-bottom:18px', html: fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>', esc( settings.itemSingular || 'Türchen' ) ) } ),
+					h( 'p', { class: 'step-text', style: 'margin-bottom:18px', html: doneMsg } ),
 					h( 'div', { class: 'losnr-label', text: t( 'losnrLabel', 'Deine Los-Nummer' ) } ),
 					h( 'div', { class: 'losnr', text: losnr } ),
 					h( 'p', { class: 'step-text', style: 'margin-top:14px;font-size:13.5px', text: fmt( t( 'confirmSent', 'Eine Bestätigung haben wir an %s gesendet.' ), form.email || t( 'yourEmail', 'deine E-Mail' ) ) } )
