@@ -500,7 +500,7 @@ class ADVK_Shortcode {
 			'doneTitle'       => __( 'Du bist dabei!', 'adventura-interactive-advent-calendar' ),
 			/* translators: 1: door number, 2: prize name (already wrapped in bold). */
 			/* translators: 1: day number, 2: prize name (bold), 3: item noun (singular). */
-			'doneText'        => __( 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.', 'adventura-interactive-advent-calendar' ),
+			'doneText'        => __( 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für deinen Gewinn: %2$s.', 'adventura-interactive-advent-calendar' ),
 			/* translators: 1: day number, 2: item noun (singular). */
 			'doneTextNoPrize' => __( 'Vielen Dank für deine Teilnahme an %2$s %1$s.', 'adventura-interactive-advent-calendar' ),
 			'losnrLabel'      => __( 'Deine Los-Nummer', 'adventura-interactive-advent-calendar' ),

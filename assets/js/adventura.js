@@ -985,7 +985,7 @@
 				}
 			} else if ( step.type === 'done' ) {
 				var doneMsg = ( showPrizes && data.prize )
-					? fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>', esc( settings.itemSingular || 'Türchen' ) )
+					? fmt( t( 'doneText', 'Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für deinen Gewinn: %2$s.' ), esc( data.day ), '<b style="color:var(--ink)">' + esc( data.prize ) + '</b>', esc( settings.itemSingular || 'Türchen' ) )
 					: fmt( t( 'doneTextNoPrize', 'Vielen Dank für deine Teilnahme an %2$s %1$s.' ), esc( data.day ), esc( settings.itemSingular || 'Türchen' ) );
 				var wrap = h( 'div', { class: 'done-wrap' },
 					h( 'div', { class: 'done-seal' }, icon( 'check', 40 ) ),

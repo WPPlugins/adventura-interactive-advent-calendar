@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Adventura 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/adventura-interactive-advent-calendar\n"
-"POT-Creation-Date: 2026-10-05T08:02:05+00:00\n"
+"POT-Creation-Date: 2026-10-22T13:46:42+00:00\n"
 "PO-Revision-Date: 2026-06-02T00:00:00+00:00\n"
 "Last-Translator: \n"
 "Language-Team: English\n"
@@ -1604,8 +1604,8 @@ msgstr "You're in!"
 
 #: includes/class-advk-shortcode.php:503
 #, php-format
-msgid "Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s."
-msgstr "Thank you for entering %3$s %1$s. We're keeping our fingers crossed for the %2$s."
+msgid "Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für deinen Gewinn: %2$s."
+msgstr "Thank you for taking part in %3$s %1$s. We're keeping our fingers crossed for your prize: %2$s."
 
 #: includes/class-advk-shortcode.php:505
 #, php-format
@@ -1764,6 +1764,10 @@ msgstr "Reset winner for day %d"
 #: includes/class-advk-winners.php:515
 msgid "Alle Gewinner zurücksetzen"
 msgstr "Reset all winners"
+
+#, php-format
+#~ msgid "Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s."
+#~ msgstr "Thank you for entering %3$s %1$s. We're keeping our fingers crossed for the %2$s."
 
 #~ msgid "Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme."
 #~ msgstr "Stay up to date — following is voluntary and not required to take part."
