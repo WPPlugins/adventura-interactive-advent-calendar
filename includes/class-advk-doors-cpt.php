@@ -105,32 +105,24 @@ class ADVK_Doors_CPT {
 		// Prize rows (multi-prize). Fall back to the legacy single prize so doors
 		// created before multi-prize support show their prize as the first row.
 		$prizes_raw = get_post_meta( $post->ID, '_advk_prizes', true );
-		$has_qty    = false;
-		if ( is_array( $prizes_raw ) ) {
-			foreach ( $prizes_raw as $r ) {
-				if ( is_array( $r ) && isset( $r['qty'] ) ) {
-					$has_qty = true;
-					break;
-				}
-			}
-		}
 		if ( ! is_array( $prizes_raw ) || empty( $prizes_raw ) ) {
 			$prizes_raw = array(
 				array( 'title' => $prize, 'text' => $prize_text, 'value' => $value, 'image_id' => $prize_id ),
 			);
 		}
 		$prizes_raw = array_values( $prizes_raw );
-		// Legacy migration: older doors had a separate "Anzahl Gewinner". When no
-		// per-prize quantity exists yet, fold the extra winners into the first prize
-		// so the total number of winners is preserved.
-		$legacy_wc = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
-		if ( ! $has_qty && $legacy_wc > count( $prizes_raw ) && isset( $prizes_raw[0] ) && is_array( $prizes_raw[0] ) ) {
-			$prizes_raw[0]['qty'] = 1 + ( $legacy_wc - count( $prizes_raw ) );
-		}
-		// Total winners = sum of per-prize quantities.
-		$winner_count = 0;
+
+		// Total number of prize items (sum of per-prize "Anzahl") — for the hint.
+		$prize_total = 0;
 		foreach ( $prizes_raw as $r ) {
-			$winner_count += ( is_array( $r ) && isset( $r['qty'] ) ) ? max( 1, (int) $r['qty'] ) : 1;
+			$prize_total += ( is_array( $r ) && isset( $r['qty'] ) ) ? max( 1, (int) $r['qty'] ) : 1;
+		}
+		// Number of winners is independent of the prize quantities: a sponsor can
+		// give 4 prizes to ONE winner (a bundle) or to four winners. Default to one
+		// winner per prize item when nothing was set yet.
+		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( $winner_count < 1 ) {
+			$winner_count = max( 1, $prize_total );
 		}
 
 		$donate_url  = (string) get_post_meta( $post->ID, '_advk_donate_url', true );
@@ -160,9 +152,12 @@ class ADVK_Doors_CPT {
 				<p class="description"><?php esc_html_e( 'Position des Türchens im Kalender.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 			<div class="advk-field">
-				<label class="advk-label" for="advk_winner_total"><?php esc_html_e( 'Gewinner gesamt', 'adventura-interactive-advent-calendar' ); ?></label>
-				<input type="text" id="advk_winner_total" value="<?php echo esc_attr( $winner_count ); ?>" readonly style="max-width:90px;background:#f6f7f7;" />
-				<p class="description"><?php esc_html_e( 'Ergibt sich automatisch aus der Summe der „Anzahl“ je Preis (unten). So viele Gewinner werden ausgelost – z. B. 1× Preis A + 3× Preis B = 4 Gewinner.', 'adventura-interactive-advent-calendar' ); ?></p>
+				<label class="advk-label" for="advk_winner_count"><?php esc_html_e( 'Anzahl Gewinner', 'adventura-interactive-advent-calendar' ); ?></label>
+				<input type="number" min="1" max="100000" id="advk_winner_count" name="advk_winner_count" value="<?php echo esc_attr( $winner_count ); ?>" />
+				<p class="description">
+					<?php esc_html_e( 'Wie viele Personen gezogen werden. Unabhängig von der Anzahl der Preise: Alle Preise unten werden auf die Gewinner verteilt – bei 1 Gewinner bekommt diese Person alle, bei „Preise = Gewinner“ bekommt jede/r einen.', 'adventura-interactive-advent-calendar' ); ?>
+					<br /><em><?php esc_html_e( 'Preise insgesamt (Summe der Anzahl):', 'adventura-interactive-advent-calendar' ); ?> <span id="advk-prize-total"><?php echo esc_html( $prize_total ); ?></span></em>
+				</p>
 			</div>
 		</div>
 
@@ -375,13 +370,17 @@ class ADVK_Doors_CPT {
 		}
 		update_post_meta( $post_id, '_advk_prizes', $prizes_out );
 
-		// Total winners = sum of per-prize quantities (kept in the legacy meta too).
-		$winner_count = 0;
+		// Number of winners (independent of prize quantities). Default to one
+		// winner per prize item (sum of quantities) when left empty.
+		$prize_total = 0;
 		foreach ( $prizes_out as $pr ) {
-			$winner_count += isset( $pr['qty'] ) ? max( 1, (int) $pr['qty'] ) : 1;
+			$prize_total += isset( $pr['qty'] ) ? max( 1, (int) $pr['qty'] ) : 1;
 		}
-		$winner_count = max( 1, min( 100000, $winner_count ) );
-		update_post_meta( $post_id, '_advk_winner_count', $winner_count );
+		$winner_count = isset( $_POST['advk_winner_count'] ) ? (int) $_POST['advk_winner_count'] : 0;
+		if ( $winner_count < 1 ) {
+			$winner_count = max( 1, $prize_total );
+		}
+		update_post_meta( $post_id, '_advk_winner_count', min( 100000, $winner_count ) );
 
 		// Mirror the first prize into the legacy single-prize meta for compat.
 		$first = isset( $prizes_out[0] ) ? $prizes_out[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image_id' => 0 );

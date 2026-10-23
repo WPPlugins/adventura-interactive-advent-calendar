@@ -312,6 +312,7 @@ class ADVK_Data {
 				'value'       => $d['value'],
 				'prizes'      => $prizes,
 				'winnerCount' => 1,
+				'prizeTotal'  => 1,
 				'logo'        => '',
 				'prizeImage'  => '',
 				'image'       => '',
@@ -465,21 +466,16 @@ class ADVK_Data {
 			)
 		);
 
-		// Number of winners = total prize quantity (sum of each prize's "Anzahl").
-		// Backward compatible: if no per-prize quantities are used (all 1) but a
-		// legacy "Anzahl Gewinner" was set higher, honour that instead.
-		$sum_qty = 0;
+		// Total number of prize items (sum of each prize's "Anzahl").
+		$prize_total = 0;
 		foreach ( $prizes as $p ) {
-			$sum_qty += isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1;
+			$prize_total += isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1;
 		}
-		$n_prizes  = count( $prizes );
-		$stored_wc = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
-		if ( $sum_qty > $n_prizes ) {
-			$winner_count = $sum_qty;
-		} elseif ( $stored_wc > $n_prizes ) {
-			$winner_count = $stored_wc;
-		} else {
-			$winner_count = max( 1, $n_prizes );
+		// Number of winners is independent of the prize quantities (a sponsor may
+		// give several prizes to a single winner). Defaults to one winner per item.
+		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( $winner_count < 1 ) {
+			$winner_count = max( 1, $prize_total );
 		}
 
 		$first = isset( $prizes[0] ) ? $prizes[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image' => '' );
@@ -494,6 +490,7 @@ class ADVK_Data {
 			'value'       => $first['value'],
 			'prizes'      => $prizes,
 			'winnerCount' => $winner_count,
+			'prizeTotal'  => $prize_total,
 			'logo'        => $logo_id ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '',
 			'prizeImage'  => $first['image'],
 			'image'       => $door_id ? (string) wp_get_attachment_image_url( $door_id, 'medium' ) : '',

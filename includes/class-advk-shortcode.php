@@ -270,7 +270,8 @@ class ADVK_Shortcode {
 				'prizeText'   => self::rich_text( $d['prizeText'] ),
 				'value'       => $d['value'],
 				'prizes'      => $prizes,
-				'prizeTotal'  => isset( $d['winnerCount'] ) ? (int) $d['winnerCount'] : count( $prizes ),
+				'prizeTotal'  => isset( $d['prizeTotal'] ) ? (int) $d['prizeTotal'] : count( $prizes ),
+				'winnerCount' => isset( $d['winnerCount'] ) ? (int) $d['winnerCount'] : count( $prizes ),
 				'logo'        => $d['logo'],
 				'prizeImage'  => $d['prizeImage'],
 				'image'       => isset( $d['image'] ) ? $d['image'] : '',
@@ -468,6 +469,8 @@ class ADVK_Shortcode {
 			'prizesEyebrow'   => __( 'Die Gewinne', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: number of prizes. */
 			'prizesTitle'     => __( '%s Preise zu gewinnen', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: number of winners drawn for the door. */
+			'winnersShort'    => __( '%s Gewinner', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: prize name. */
 			'prizePhotoAlt'   => __( 'Gewinn-Foto · %s', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: monetary value of the prize. */

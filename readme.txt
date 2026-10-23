@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,10 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.3.4 =
+* Fix: number of winners is independent of prize quantities again. A door can give several prizes to ONE winner (a bundle) or one each — set "number of winners" freely; the prize quantities only control how many of each prize exist and how the draw distributes them.
+* New: the door now shows both figures, e.g. "4 prizes to win" and "1 winner" (or 4 winners).
 
 = 1.3.3 =
 * New: quantity per prize. Set e.g. 1x Prize A, 3x Prize B on one door; the calendar now shows the correct total ("4 prizes to win") and draws that many winners, assigning each prize the right number of times. The separate "number of winners" field is now calculated automatically from the quantities (existing doors are migrated).

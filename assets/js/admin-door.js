@@ -76,14 +76,15 @@
 		updateWinnerTotal();
 	}
 
-	/* Total winners = sum of per-prize "Anzahl" fields (live). */
+	/* Live hint: total number of prize items = sum of per-prize "Anzahl".
+	   (The number of winners is a separate, manually set field.) */
 	function updateWinnerTotal() {
 		var total = 0;
 		$( '#advk-prizes .advk-qty-input' ).each( function () {
 			var n = parseInt( $( this ).val(), 10 );
 			total += ( isNaN( n ) || n < 1 ) ? 1 : n;
 		} );
-		$( '#advk_winner_total' ).val( total );
+		$( '#advk-prize-total' ).text( total );
 	}
 
 	$( document ).on( 'input change', '.advk-qty-input', updateWinnerTotal );
