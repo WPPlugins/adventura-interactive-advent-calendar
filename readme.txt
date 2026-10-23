@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,9 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.3.2 =
+* Fix: the calendar could stay empty (no doors) on live sites where a consent manager (e.g. Complianz) or a caching/optimization plugin rewrote inline scripts to type="text/plain" to block/delay them. The calendar data is now delivered as a JSON data island that is read as text, so the doors render regardless of such script blocking.
 
 = 1.3.1 =
 * Fix: the confirmation message no longer uses a hard-coded German article ("den") before the prize name, which was wrong for some prizes. It now reads neutrally ("… für deinen Gewinn: <prize>").

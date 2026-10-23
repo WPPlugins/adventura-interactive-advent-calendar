@@ -7,6 +7,18 @@
 ( function () {
 	'use strict';
 
+	// Prefer the JSON data island (read as text, so it survives consent managers
+	// / cache optimizers that rewrite inline <script> to type="text/plain"); fall
+	// back to the legacy window.ADVK_DATA from wp_localize_script.
+	if ( ! window.ADVK_DATA ) {
+		try {
+			var _advEl = document.querySelector( 'script.advk-data' );
+			if ( _advEl && _advEl.textContent ) {
+				window.ADVK_DATA = JSON.parse( _advEl.textContent );
+			}
+		} catch ( _e ) {}
+	}
+
 	var DATA = window.ADVK_DATA || {};
 	var I18N = DATA.i18n || {};
 	var STORE_KEY = 'adventura.completed';

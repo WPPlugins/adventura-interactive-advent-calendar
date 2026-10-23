@@ -348,7 +348,13 @@ class ADVK_Shortcode {
 
 		wp_enqueue_style( 'advk-frontend' );
 		wp_enqueue_script( 'advk-frontend' );
-		wp_localize_script( 'advk-frontend', 'ADVK_DATA', $data );
+		// The calendar data is emitted as a JSON data island inside the markup
+		// (below) rather than via wp_localize_script. The frontend reads it with
+		// textContent + JSON.parse, so it keeps working even when a consent
+		// manager (e.g. Complianz) or a cache/optimizer rewrites inline <script>
+		// tags to type="text/plain" to delay/block them — the data is never run
+		// as executable JS, only read as text.
+		$data_json = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP );
 
 		// Cloudflare Turnstile widget script (explicit render), only when enabled.
 		if ( ! empty( $opts['turnstile_enabled'] ) && '' !== trim( (string) $opts['turnstile_site_key'] ) ) {
@@ -373,6 +379,8 @@ class ADVK_Shortcode {
 		$html  = '<div class="advk-app" data-theme="' . esc_attr( $theme ) . '"' . $style_attr . '>';
 		$html .= '<div class="backdrop"></div>';
 		$html .= '<div class="advk-root"></div>';
+		// JSON data island — read by the frontend via textContent (see note above).
+		$html .= '<script type="application/json" class="advk-data">' . $data_json . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON encoded with JSON_HEX_TAG|JSON_HEX_AMP, safe inside a <script> element.
 		$html .= '</div>';
 
 		return $html;
