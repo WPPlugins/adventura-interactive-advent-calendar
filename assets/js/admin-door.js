@@ -73,7 +73,20 @@
 		$( '#advk-prizes .advk-prize' ).each( function ( i ) {
 			$( this ).find( '.advk-prize-n' ).first().text( i + 1 );
 		} );
+		updateWinnerTotal();
 	}
+
+	/* Total winners = sum of per-prize "Anzahl" fields (live). */
+	function updateWinnerTotal() {
+		var total = 0;
+		$( '#advk-prizes .advk-qty-input' ).each( function () {
+			var n = parseInt( $( this ).val(), 10 );
+			total += ( isNaN( n ) || n < 1 ) ? 1 : n;
+		} );
+		$( '#advk_winner_total' ).val( total );
+	}
+
+	$( document ).on( 'input change', '.advk-qty-input', updateWinnerTotal );
 
 	var prizeUid = 0;
 
@@ -92,7 +105,9 @@
 			// Keep at least one prize row — just clear the fields instead.
 			var $row = $( this ).closest( '.advk-prize' );
 			$row.find( 'input[type=text], textarea, input[type=hidden]' ).val( '' );
+			$row.find( '.advk-qty-input' ).val( 1 );
 			$row.find( '[id^="advk_prize_prev_"]' ).empty();
+			updateWinnerTotal();
 			return;
 		}
 		$( this ).closest( '.advk-prize' ).remove();

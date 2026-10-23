@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Adventura 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/adventura-interactive-advent-calendar\n"
-"POT-Creation-Date: 2026-10-22T13:46:42+00:00\n"
+"POT-Creation-Date: 2026-10-23T13:33:06+00:00\n"
 "PO-Revision-Date: 2026-06-02T00:00:00+00:00\n"
 "Last-Translator: \n"
 "Language-Team: English\n"
@@ -22,8 +22,8 @@ msgstr ""
 #: includes/class-advk-admin-entries.php:152
 #: includes/class-advk-admin-entries.php:177
 #: includes/class-advk-admin-entries.php:599 includes/class-advk-winners.php:51
-#: includes/class-advk-winners.php:151 includes/class-advk-winners.php:328
-#: includes/class-advk-winners.php:342 includes/class-advk-winners.php:526
+#: includes/class-advk-winners.php:151 includes/class-advk-winners.php:333
+#: includes/class-advk-winners.php:347 includes/class-advk-winners.php:531
 msgid "Keine Berechtigung."
 msgstr "Permission denied."
 
@@ -43,7 +43,7 @@ msgid "Teilnehmer hinzufügen"
 msgstr "Add participant"
 
 #: includes/class-advk-admin-entries.php:287
-#: includes/class-advk-winners.php:440
+#: includes/class-advk-winners.php:445
 msgid "CSV-Export"
 msgstr "CSV export"
 
@@ -60,12 +60,12 @@ msgid "Teilnehmer wurde angelegt."
 msgstr "Participant added."
 
 #: includes/class-advk-admin-entries.php:301
-#: includes/class-advk-winners.php:337
+#: includes/class-advk-winners.php:342
 msgid "Als Gewinner markiert."
 msgstr "Marked as winner."
 
 #: includes/class-advk-admin-entries.php:303
-#: includes/class-advk-winners.php:337
+#: includes/class-advk-winners.php:342
 msgid "Gewinner-Markierung entfernt."
 msgstr "Winner marking removed."
 
@@ -89,25 +89,25 @@ msgstr "Doors"
 
 #: includes/class-advk-admin-entries.php:321
 #: includes/class-advk-admin-entries.php:361
-#: includes/class-advk-winners.php:418 includes/class-advk-winners.php:437
+#: includes/class-advk-winners.php:423 includes/class-advk-winners.php:442
 #, php-format
 msgid "Tag %d"
 msgstr "Day %d"
 
 #: includes/class-advk-admin-entries.php:326 includes/class-advk-privacy.php:56
-#: includes/class-advk-shortcode.php:488
+#: includes/class-advk-shortcode.php:498
 msgid "Vorname"
 msgstr "First name"
 
 #: includes/class-advk-admin-entries.php:330 includes/class-advk-privacy.php:57
-#: includes/class-advk-shortcode.php:489
+#: includes/class-advk-shortcode.php:499
 msgid "Nachname"
 msgstr "Last name"
 
 #: includes/class-advk-admin-entries.php:334
 #: includes/class-advk-admin-entries.php:375
 #: includes/class-advk-dashboard.php:174 includes/class-advk-privacy.php:58
-#: includes/class-advk-shortcode.php:423 includes/class-advk-winners.php:463
+#: includes/class-advk-shortcode.php:433 includes/class-advk-winners.php:468
 msgid "E-Mail"
 msgstr "Email"
 
@@ -137,12 +137,12 @@ msgid "Teilnehmer anlegen"
 msgstr "Add participant"
 
 #: includes/class-advk-admin-entries.php:356
-#: includes/class-advk-winners.php:432
+#: includes/class-advk-winners.php:437
 msgid "Türchen filtern:"
 msgstr "Filter doors:"
 
 #: includes/class-advk-admin-entries.php:358
-#: includes/class-advk-winners.php:434
+#: includes/class-advk-winners.php:439
 msgid "Alle"
 msgstr "All"
 
@@ -160,12 +160,12 @@ msgid "Datum"
 msgstr "Date"
 
 #: includes/class-advk-admin-entries.php:373
-#: includes/class-advk-doors-cpt.php:423 includes/class-advk-winners.php:461
+#: includes/class-advk-doors-cpt.php:449 includes/class-advk-winners.php:466
 msgid "Tag"
 msgstr "Day"
 
 #: includes/class-advk-admin-entries.php:374
-#: includes/class-advk-winners.php:462
+#: includes/class-advk-winners.php:467
 msgid "Name"
 msgstr "Name"
 
@@ -186,7 +186,7 @@ msgid "Empfehlung"
 msgstr "Referral"
 
 #: includes/class-advk-admin-entries.php:380
-#: includes/class-advk-winners.php:466
+#: includes/class-advk-winners.php:471
 msgid "Los-Nr."
 msgstr "Ticket no."
 
@@ -198,7 +198,7 @@ msgid "Gewinner"
 msgstr "Winner"
 
 #: includes/class-advk-admin-entries.php:383
-#: includes/class-advk-winners.php:468
+#: includes/class-advk-winners.php:473
 msgid "Aktion"
 msgstr "Action"
 
@@ -431,159 +431,163 @@ msgstr "All doors"
 msgid "Türchen-Inhalt"
 msgstr "Door content"
 
-#: includes/class-advk-doors-cpt.php:140
+#: includes/class-advk-doors-cpt.php:158
 msgid "Tag (1–24)"
 msgstr "Day (1–24)"
 
-#: includes/class-advk-doors-cpt.php:142
+#: includes/class-advk-doors-cpt.php:160
 msgid "Position des Türchens im Kalender."
 msgstr "Position of the door in the calendar."
 
-#: includes/class-advk-doors-cpt.php:145
-msgid "Anzahl Gewinner"
-msgstr "Number of winners"
+#: includes/class-advk-doors-cpt.php:163
+msgid "Gewinner gesamt"
+msgstr "Total winners"
 
-#: includes/class-advk-doors-cpt.php:147
-msgid "Wie viele Gewinner bei der Auslosung gezogen werden. Die Preise unten werden auf die Gewinner verteilt (5 Preise/5 Gewinner = je einer; 3 Preise/1 Gewinner = alle drei)."
-msgstr "How many winners are drawn. The prizes below are distributed across the winners (5 prizes/5 winners = one each; 3 prizes/1 winner = all three)."
+#: includes/class-advk-doors-cpt.php:165
+msgid "Ergibt sich automatisch aus der Summe der „Anzahl“ je Preis (unten). So viele Gewinner werden ausgelost – z. B. 1× Preis A + 3× Preis B = 4 Gewinner."
+msgstr "Calculated automatically from the sum of the “Quantity” of each prize (below). That many winners are drawn – e.g. 1× Prize A + 3× Prize B = 4 winners."
 
-#: includes/class-advk-doors-cpt.php:152
+#: includes/class-advk-doors-cpt.php:170
 msgid "Der Sponsor-Name ist der Titel oben."
 msgstr "The sponsor name is the title above."
 
-#: includes/class-advk-doors-cpt.php:156
+#: includes/class-advk-doors-cpt.php:174
 msgid "Text über den Sponsor"
 msgstr "Text about the sponsor"
 
-#: includes/class-advk-doors-cpt.php:158 includes/class-advk-doors-cpt.php:206
-#: includes/class-advk-doors-cpt.php:297
+#: includes/class-advk-doors-cpt.php:176 includes/class-advk-doors-cpt.php:224
+#: includes/class-advk-doors-cpt.php:320
 msgid "Bild einfügen"
 msgstr "Insert image"
 
-#: includes/class-advk-doors-cpt.php:158 includes/class-advk-doors-cpt.php:206
-#: includes/class-advk-doors-cpt.php:297
+#: includes/class-advk-doors-cpt.php:176 includes/class-advk-doors-cpt.php:224
+#: includes/class-advk-doors-cpt.php:320
 msgid "HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar."
 msgstr "HTML allowed: blank lines become paragraphs; formatting such as bold, italic, links, lists and images is possible. Inserted images can be enlarged with a click in the calendar."
 
-#: includes/class-advk-doors-cpt.php:162
+#: includes/class-advk-doors-cpt.php:180
 msgid "Sponsor-Website (Link)"
 msgstr "Sponsor website (link)"
 
-#: includes/class-advk-doors-cpt.php:164
+#: includes/class-advk-doors-cpt.php:182
 msgid "Optional. Ist ein Link gesetzt, öffnet ein Klick auf das Sponsor-Logo diese Seite in einem neuen Tab."
 msgstr "Optional. When a link is set, clicking the sponsor logo opens this page in a new tab."
 
-#: includes/class-advk-doors-cpt.php:168
+#: includes/class-advk-doors-cpt.php:186
 msgid "Sponsor-Logo"
 msgstr "Sponsor logo"
 
-#: includes/class-advk-doors-cpt.php:171 includes/class-advk-doors-cpt.php:179
-#: includes/class-advk-doors-cpt.php:308 includes/class-advk-settings.php:463
+#: includes/class-advk-doors-cpt.php:189 includes/class-advk-doors-cpt.php:197
+#: includes/class-advk-doors-cpt.php:331 includes/class-advk-settings.php:463
 #: includes/class-advk-settings.php:713
 msgid "Bild wählen"
 msgstr "Choose image"
 
-#: includes/class-advk-doors-cpt.php:172 includes/class-advk-doors-cpt.php:180
-#: includes/class-advk-doors-cpt.php:309 includes/class-advk-settings.php:464
-#: includes/class-advk-settings.php:714 includes/class-advk-winners.php:497
+#: includes/class-advk-doors-cpt.php:190 includes/class-advk-doors-cpt.php:198
+#: includes/class-advk-doors-cpt.php:332 includes/class-advk-settings.php:464
+#: includes/class-advk-settings.php:714 includes/class-advk-winners.php:502
 msgid "Entfernen"
 msgstr "Remove"
 
-#: includes/class-advk-doors-cpt.php:176
+#: includes/class-advk-doors-cpt.php:194
 msgid "Eigene Türchen-Grafik (optional)"
 msgstr "Custom door image (optional)"
 
-#: includes/class-advk-doors-cpt.php:181
+#: includes/class-advk-doors-cpt.php:199
 msgid "Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild."
 msgstr "Shown as the closed door (with the day number on top) instead of tile/circle/gift. A square image works best."
 
-#: includes/class-advk-doors-cpt.php:184
+#: includes/class-advk-doors-cpt.php:202
 msgid "Preise"
 msgstr "Prizes"
 
-#: includes/class-advk-doors-cpt.php:186
+#: includes/class-advk-doors-cpt.php:204
 msgid "Ein oder mehrere Preise für dieses Türchen. Bei der Auslosung werden sie auf die gezogenen Gewinner verteilt."
 msgstr "One or more prizes for this door. They are distributed across the drawn winners."
 
-#: includes/class-advk-doors-cpt.php:194
+#: includes/class-advk-doors-cpt.php:212
 msgid "+ Preis hinzufügen"
 msgstr "+ Add prize"
 
-#: includes/class-advk-doors-cpt.php:197
+#: includes/class-advk-doors-cpt.php:215
 msgid "Spenden-Button (optional)"
 msgstr "Donation button (optional)"
 
-#: includes/class-advk-doors-cpt.php:199
+#: includes/class-advk-doors-cpt.php:217
 msgid "Spenden-Link (PayPal)"
 msgstr "Donation link (PayPal)"
 
-#: includes/class-advk-doors-cpt.php:201
+#: includes/class-advk-doors-cpt.php:219
 msgid "Leer lassen = kein Spenden-Button. Spenden werden manuell unter „Teilnahmen“ erfasst (Zusatzlos / Direktgewinn)."
 msgstr "Leave empty = no donation button. Donations are recorded manually under \"Entries\" (extra lot / direct win)."
 
-#: includes/class-advk-doors-cpt.php:204
+#: includes/class-advk-doors-cpt.php:222
 msgid "Text am Spenden-Button"
 msgstr "Text next to the donation button"
 
-#: includes/class-advk-doors-cpt.php:205
+#: includes/class-advk-doors-cpt.php:223
 msgid "z. B. Spende für die Kinderkrebsstiftung — jede Spende = ein Zusatzlos, ab 50 € ein Überraschungspaket."
 msgstr "e.g. Donate to the children's cancer foundation — each donation = one extra lot, from 50 € a surprise package."
 
-#: includes/class-advk-doors-cpt.php:210
+#: includes/class-advk-doors-cpt.php:228
 msgid "Social-Media-Kanäle (optionaler Schritt)"
 msgstr "Social media channels (optional step)"
 
-#: includes/class-advk-doors-cpt.php:211
+#: includes/class-advk-doors-cpt.php:229
 msgid "Kanal anhaken, der beim „Folge …“-Schritt erscheinen soll, und den Link zum Profil eintragen. Der Folgen-Button öffnet den Link in einem neuen Tab."
 msgstr "Tick the channel that should appear in the “Follow …” step and enter the link to the profile. The follow button opens the link in a new tab."
 
-#: includes/class-advk-doors-cpt.php:235
+#: includes/class-advk-doors-cpt.php:253
 msgid "Quizfragen"
 msgstr "Quiz questions"
 
-#: includes/class-advk-doors-cpt.php:237
+#: includes/class-advk-doors-cpt.php:255
 msgid "Die markierte richtige Antwort wird Teilnehmern nicht angezeigt — sie dient nur der Auswertung im Admin."
 msgstr "The marked correct answer is not shown to participants — it is only used for evaluation in the admin area."
 
-#: includes/class-advk-doors-cpt.php:243
+#: includes/class-advk-doors-cpt.php:261
 #, php-format
 msgid "Frage %d"
 msgstr "Question %d"
 
-#: includes/class-advk-doors-cpt.php:245
+#: includes/class-advk-doors-cpt.php:263
 msgid "Fragetext"
 msgstr "Question text"
 
-#: includes/class-advk-doors-cpt.php:254
+#: includes/class-advk-doors-cpt.php:272
 #, php-format
 msgid "Antwort %s"
 msgstr "Answer %s"
 
-#: includes/class-advk-doors-cpt.php:257
+#: includes/class-advk-doors-cpt.php:275
 msgid "Wähle links die richtige Antwort. Leere Antwortfelder werden ausgeblendet."
 msgstr "Select the correct answer on the left. Empty answer fields are hidden."
 
-#: includes/class-advk-doors-cpt.php:287 includes/class-advk-winners.php:464
+#: includes/class-advk-doors-cpt.php:306 includes/class-advk-winners.php:469
 msgid "Preis"
 msgstr "Prize"
 
-#: includes/class-advk-doors-cpt.php:288
+#: includes/class-advk-doors-cpt.php:308
+msgid "Anzahl"
+msgstr "Quantity"
+
+#: includes/class-advk-doors-cpt.php:311
 msgid "Preis entfernen"
 msgstr "Remove prize"
 
-#: includes/class-advk-doors-cpt.php:291
+#: includes/class-advk-doors-cpt.php:314
 msgid "Gewinn (Titel)"
 msgstr "Prize (title)"
 
-#: includes/class-advk-doors-cpt.php:295
+#: includes/class-advk-doors-cpt.php:318
 msgid "Text über den Gewinn"
 msgstr "Text about the prize"
 
-#: includes/class-advk-doors-cpt.php:301
+#: includes/class-advk-doors-cpt.php:324
 msgid "Warenwert"
 msgstr "Retail value"
 
-#: includes/class-advk-doors-cpt.php:305
+#: includes/class-advk-doors-cpt.php:328
 msgid "Gewinn-Grafik"
 msgstr "Prize image"
 
@@ -1344,328 +1348,328 @@ msgstr "Our winners"
 msgid "Die Gewinner werden hier bekannt gegeben, sobald die Auslosung erfolgt ist."
 msgstr "The winners will be announced here once the draw has taken place."
 
-#: includes/class-advk-shortcode.php:402
+#: includes/class-advk-shortcode.php:412
 #, php-format
 msgid "Ich akzeptiere die %1$sTeilnahmebedingungen%2$s und die %3$sDatenschutzerklärung%4$s. Meine Daten werden ausschließlich zur Gewinnabwicklung verwendet."
 msgstr "I accept the %1$sterms and conditions%2$s and the %3$sprivacy policy%4$s. My data will be used exclusively to process the giveaway."
 
-#: includes/class-advk-shortcode.php:407
+#: includes/class-advk-shortcode.php:417
 #, php-format
 msgid " von %1$s %2$s gespielt"
 msgstr " of %1$s %2$s played"
 
-#: includes/class-advk-shortcode.php:409
+#: includes/class-advk-shortcode.php:419
 #, php-format
 msgid "🔥 Serie: %s"
 msgstr "🔥 Streak: %s"
 
-#: includes/class-advk-shortcode.php:411
+#: includes/class-advk-shortcode.php:421
 #, php-format
 msgid "Stark! Du hast alle %s gespielt."
 msgstr "Great! You've played all %s."
 
-#: includes/class-advk-shortcode.php:413
+#: includes/class-advk-shortcode.php:423
 #, php-format
 msgid "Nächstes %s in "
 msgstr "Next %s in "
 
-#: includes/class-advk-shortcode.php:415
+#: includes/class-advk-shortcode.php:425
 #, php-format
 msgid "%1$s %2$s öffnen"
 msgstr "Open %1$s %2$s"
 
-#: includes/class-advk-shortcode.php:417
+#: includes/class-advk-shortcode.php:427
 #, php-format
 msgid "%1$s %2$s — noch geschlossen"
 msgstr "%1$s %2$s — still closed"
 
-#: includes/class-advk-shortcode.php:418
+#: includes/class-advk-shortcode.php:428
 msgid "Heute"
 msgstr "Today"
 
-#: includes/class-advk-shortcode.php:419
+#: includes/class-advk-shortcode.php:429
 msgid "Dezember"
 msgstr "December"
 
-#: includes/class-advk-shortcode.php:420
+#: includes/class-advk-shortcode.php:430
 msgid "Adminvorschau: Für dich sind alle Türchen entsperrt und spielbar — Besucher sehen die normale Tages-Sperre."
 msgstr "Admin preview: all doors are unlocked and playable for you — visitors still see the normal per-day lock."
 
-#: includes/class-advk-shortcode.php:421
+#: includes/class-advk-shortcode.php:431
 msgid "Zum Vergrößern klicken"
 msgstr "Click to enlarge"
 
-#: includes/class-advk-shortcode.php:422
+#: includes/class-advk-shortcode.php:432
 msgid "Mach mit beim Gewinnspiel!"
 msgstr "Join the prize draw!"
 
-#: includes/class-advk-shortcode.php:424
+#: includes/class-advk-shortcode.php:434
 msgid "Kalender teilen:"
 msgstr "Share the calendar:"
 
-#: includes/class-advk-shortcode.php:427
+#: includes/class-advk-shortcode.php:437
 msgid "Bitte Vornamen angeben."
 msgstr "Please enter your first name."
 
-#: includes/class-advk-shortcode.php:428
+#: includes/class-advk-shortcode.php:438
 msgid "Bitte Nachnamen angeben."
 msgstr "Please enter your last name."
 
-#: includes/class-advk-shortcode.php:429
+#: includes/class-advk-shortcode.php:439
 msgid "Bitte gültige E-Mail angeben."
 msgstr "Please enter a valid email address."
 
-#: includes/class-advk-shortcode.php:430
+#: includes/class-advk-shortcode.php:440
 msgid "Bitte Datenschutz bestätigen."
 msgstr "Please accept the privacy policy."
 
-#: includes/class-advk-shortcode.php:431
+#: includes/class-advk-shortcode.php:441
 msgid "Es ist ein Fehler aufgetreten. Bitte versuche es erneut."
 msgstr "An error occurred. Please try again."
 
-#: includes/class-advk-shortcode.php:432
+#: includes/class-advk-shortcode.php:442
 msgid "Verbindungsfehler. Bitte versuche es erneut."
 msgstr "Connection error. Please try again."
 
-#: includes/class-advk-shortcode.php:435
+#: includes/class-advk-shortcode.php:445
 msgid "Teilnahme nicht mehr möglich"
 msgstr "Entry closed"
 
-#: includes/class-advk-shortcode.php:436
+#: includes/class-advk-shortcode.php:446
 msgid "Dieses Türchen kann nur am jeweiligen Tag gespielt werden. Ansehen geht weiterhin — eine Teilnahme ist leider nicht mehr möglich."
 msgstr "This door can only be played on its own day. You can still view it, but entry is no longer possible."
 
-#: includes/class-advk-shortcode.php:440
+#: includes/class-advk-shortcode.php:450
 #, php-format
 msgid "Frage %1$s von %2$s"
 msgstr "Question %1$s of %2$s"
 
-#: includes/class-advk-shortcode.php:441
+#: includes/class-advk-shortcode.php:451
 msgid "Mitmachen"
 msgstr "Take part"
 
-#: includes/class-advk-shortcode.php:442
+#: includes/class-advk-shortcode.php:452
 msgid "Quizfrage"
 msgstr "Quiz question"
 
-#: includes/class-advk-shortcode.php:443
+#: includes/class-advk-shortcode.php:453
 msgid "Wähle deine Antwort und tippe auf „Weiter“."
 msgstr "Choose your answer and tap “Next”."
 
-#: includes/class-advk-shortcode.php:444
+#: includes/class-advk-shortcode.php:454
 msgid "Beantworte alle Fragen"
 msgstr "Answer all questions"
 
-#: includes/class-advk-shortcode.php:445
+#: includes/class-advk-shortcode.php:455
 msgid "Wähle bei jeder Frage eine Antwort."
 msgstr "Choose an answer for each question."
 
-#: includes/class-advk-shortcode.php:448
+#: includes/class-advk-shortcode.php:458
 msgid "Heutiger Partner"
 msgstr "Today's partner"
 
-#: includes/class-advk-shortcode.php:449
+#: includes/class-advk-shortcode.php:459
 msgid "Präsentiert von …"
 msgstr "Presented by …"
 
-#: includes/class-advk-shortcode.php:451
+#: includes/class-advk-shortcode.php:461
 #, php-format
 msgid "Logo · %s"
 msgstr "Logo · %s"
 
-#: includes/class-advk-shortcode.php:453
+#: includes/class-advk-shortcode.php:463
 #, php-format
 msgid "%s besuchen"
 msgstr "Visit %s"
 
-#: includes/class-advk-shortcode.php:454
+#: includes/class-advk-shortcode.php:464
 msgid "Heute zu gewinnen"
 msgstr "Win today"
 
-#: includes/class-advk-shortcode.php:457
+#: includes/class-advk-shortcode.php:467
 msgid "Der Gewinn"
 msgstr "The prize"
 
-#: includes/class-advk-shortcode.php:458
+#: includes/class-advk-shortcode.php:468
 msgid "Die Gewinne"
 msgstr "The prizes"
 
-#: includes/class-advk-shortcode.php:460
+#: includes/class-advk-shortcode.php:470
 #, php-format
 msgid "%s Preise zu gewinnen"
 msgstr "%s prizes to win"
 
-#: includes/class-advk-shortcode.php:462
+#: includes/class-advk-shortcode.php:472
 #, php-format
 msgid "Gewinn-Foto · %s"
 msgstr "Prize photo · %s"
 
-#: includes/class-advk-shortcode.php:464
+#: includes/class-advk-shortcode.php:474
 #, php-format
 msgid "Warenwert %s"
 msgstr "Retail value %s"
 
-#: includes/class-advk-shortcode.php:467
+#: includes/class-advk-shortcode.php:477
 msgid "Optionaler Schritt"
 msgstr "Optional step"
 
-#: includes/class-advk-shortcode.php:469
+#: includes/class-advk-shortcode.php:479
 #, php-format
 msgid "Folge %s"
 msgstr "Follow %s"
 
-#: includes/class-advk-shortcode.php:470
+#: includes/class-advk-shortcode.php:480
 msgid "Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen."
 msgstr "Stay in the loop — following is voluntary and not required to take part, but it improves your chances of winning."
 
-#: includes/class-advk-shortcode.php:471
+#: includes/class-advk-shortcode.php:481
 msgid "Profil öffnen ↗"
 msgstr "Open profile ↗"
 
-#: includes/class-advk-shortcode.php:472
+#: includes/class-advk-shortcode.php:482
 msgid "Du folgst jetzt"
 msgstr "You're now following"
 
-#: includes/class-advk-shortcode.php:473
+#: includes/class-advk-shortcode.php:483
 msgid "Folge ich ✓"
 msgstr "Following ✓"
 
-#: includes/class-advk-shortcode.php:474
+#: includes/class-advk-shortcode.php:484
 msgid "Folgen"
 msgstr "Follow"
 
-#: includes/class-advk-shortcode.php:475
+#: includes/class-advk-shortcode.php:485
 msgid "Dieser Schritt ist optional, erhöht aber die Gewinnchancen."
 msgstr "This step is optional, but it improves your chances of winning."
 
-#: includes/class-advk-shortcode.php:478
+#: includes/class-advk-shortcode.php:488
 msgid "Gutes tun & Extra-Chance"
 msgstr "Do good & extra chance"
 
-#: includes/class-advk-shortcode.php:479
+#: includes/class-advk-shortcode.php:489
 msgid "Spenden & Zusatzlos sichern"
 msgstr "Donate & secure an extra lot"
 
-#: includes/class-advk-shortcode.php:480
+#: includes/class-advk-shortcode.php:490
 msgid "Mit einer Spende erhältst du ein Zusatzlos — eine zweite Gewinnchance. Bei einer größeren Spende gibt es sogar einen Direktgewinn."
 msgstr "With a donation you get an extra lot — a second chance to win. A larger donation even earns a direct win."
 
-#: includes/class-advk-shortcode.php:481
+#: includes/class-advk-shortcode.php:491
 msgid "Jetzt spenden"
 msgstr "Donate now"
 
-#: includes/class-advk-shortcode.php:482
+#: includes/class-advk-shortcode.php:492
 msgid "Die Spende läuft über PayPal. Dein Zusatzlos bzw. der Direktgewinn wird nach Zahlungseingang berücksichtigt."
 msgstr "The donation is handled via PayPal. Your extra lot or direct win is applied once the payment is received."
 
-#: includes/class-advk-shortcode.php:485
+#: includes/class-advk-shortcode.php:495
 msgid "Letzter Schritt"
 msgstr "Last step"
 
-#: includes/class-advk-shortcode.php:486
+#: includes/class-advk-shortcode.php:496
 msgid "Deine Teilnahme"
 msgstr "Your entry"
 
-#: includes/class-advk-shortcode.php:487
+#: includes/class-advk-shortcode.php:497
 msgid "Damit wir dich im Gewinnfall benachrichtigen können."
 msgstr "So we can notify you if you win."
 
-#: includes/class-advk-shortcode.php:490
+#: includes/class-advk-shortcode.php:500
 msgid "E-Mail-Adresse"
 msgstr "Email address"
 
-#: includes/class-advk-shortcode.php:491
+#: includes/class-advk-shortcode.php:501
 msgid "Maria"
 msgstr "Mary"
 
-#: includes/class-advk-shortcode.php:492
+#: includes/class-advk-shortcode.php:502
 msgid "Muster"
 msgstr "Sample"
 
-#: includes/class-advk-shortcode.php:493
+#: includes/class-advk-shortcode.php:503
 msgid "maria@beispiel.de"
 msgstr "mary@example.com"
 
-#: includes/class-advk-shortcode.php:494
+#: includes/class-advk-shortcode.php:504
 msgid "Bitte dieses Feld leer lassen"
 msgstr "Please leave this field empty"
 
-#: includes/class-advk-shortcode.php:496
+#: includes/class-advk-shortcode.php:506
 msgid "Newsletter abonnieren."
 msgstr "Subscribe to the newsletter."
 
-#: includes/class-advk-shortcode.php:497
+#: includes/class-advk-shortcode.php:507
 msgid "Erinnere mich an neue Türchen."
 msgstr "Remind me about new doors."
 
-#: includes/class-advk-shortcode.php:500
+#: includes/class-advk-shortcode.php:510
 msgid "Du bist dabei!"
 msgstr "You're in!"
 
-#: includes/class-advk-shortcode.php:503
+#: includes/class-advk-shortcode.php:513
 #, php-format
 msgid "Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für deinen Gewinn: %2$s."
 msgstr "Thank you for taking part in %3$s %1$s. We're keeping our fingers crossed for your prize: %2$s."
 
-#: includes/class-advk-shortcode.php:505
+#: includes/class-advk-shortcode.php:515
 #, php-format
 msgid "Vielen Dank für deine Teilnahme an %2$s %1$s."
 msgstr "Thank you for taking part in %2$s %1$s."
 
-#: includes/class-advk-shortcode.php:506
+#: includes/class-advk-shortcode.php:516
 msgid "Deine Los-Nummer"
 msgstr "Your ticket number"
 
-#: includes/class-advk-shortcode.php:508
+#: includes/class-advk-shortcode.php:518
 #, php-format
 msgid "Eine Bestätigung haben wir an %s gesendet."
 msgstr "We've sent a confirmation to %s."
 
-#: includes/class-advk-shortcode.php:509
+#: includes/class-advk-shortcode.php:519
 msgid "deine E-Mail"
 msgstr "your email"
 
-#: includes/class-advk-shortcode.php:510
+#: includes/class-advk-shortcode.php:520
 msgid "Kopieren"
 msgstr "Copy"
 
-#: includes/class-advk-shortcode.php:511
+#: includes/class-advk-shortcode.php:521
 msgid "Kopiert ✓"
 msgstr "Copied ✓"
 
-#: includes/class-advk-shortcode.php:512
+#: includes/class-advk-shortcode.php:522
 msgid "Freunde einladen"
 msgstr "Invite friends"
 
-#: includes/class-advk-shortcode.php:513
+#: includes/class-advk-shortcode.php:523
 msgid "Teile deinen persönlichen Link — jede Teilnahme über deinen Link zählt als Empfehlung."
 msgstr "Share your personal link — every entry via your link counts as a referral."
 
-#: includes/class-advk-shortcode.php:516
+#: includes/class-advk-shortcode.php:526
 msgid "Zum Kalender"
 msgstr "To the calendar"
 
-#: includes/class-advk-shortcode.php:517
+#: includes/class-advk-shortcode.php:527
 msgid "Zurück"
 msgstr "Back"
 
-#: includes/class-advk-shortcode.php:518
+#: includes/class-advk-shortcode.php:528
 msgid "Überspringen"
 msgstr "Skip"
 
-#: includes/class-advk-shortcode.php:519
+#: includes/class-advk-shortcode.php:529
 msgid "Senden …"
 msgstr "Sending …"
 
-#: includes/class-advk-shortcode.php:520
+#: includes/class-advk-shortcode.php:530
 msgid "Jetzt teilnehmen"
 msgstr "Enter now"
 
-#: includes/class-advk-shortcode.php:521
+#: includes/class-advk-shortcode.php:531
 msgid "Weiter"
 msgstr "Next"
 
-#: includes/class-advk-shortcode.php:522
+#: includes/class-advk-shortcode.php:532
 msgid "Schließen"
 msgstr "Close"
 
@@ -1685,85 +1689,91 @@ msgstr "Please choose a door."
 msgid "Keine passenden Teilnahmen für Tag %d."
 msgstr "No matching entries for day %d."
 
-#: includes/class-advk-winners.php:242
+#: includes/class-advk-winners.php:247
 #, php-format
 msgid "%1$d Gewinner für Tag %2$d gezogen (davon %3$d Direktgewinne)."
 msgstr "%1$d winners drawn for day %2$d (%3$d of them direct wins)."
 
-#: includes/class-advk-winners.php:367
+#: includes/class-advk-winners.php:372
 #, php-format
 msgid "Gewinner für Tag %d zurückgesetzt."
 msgstr "Winner for day %d reset."
 
-#: includes/class-advk-winners.php:368
+#: includes/class-advk-winners.php:373
 msgid "Alle Gewinner zurückgesetzt."
 msgstr "All winners reset."
 
-#: includes/class-advk-winners.php:402
+#: includes/class-advk-winners.php:407
 msgid "Gewinner-Auslosung"
 msgstr "Winner draw"
 
-#: includes/class-advk-winners.php:409
+#: includes/class-advk-winners.php:414
 msgid "Gewinner ziehen"
 msgstr "Draw winner"
 
-#: includes/class-advk-winners.php:414
+#: includes/class-advk-winners.php:419
 msgid "Türchen:"
 msgstr "Door:"
 
-#: includes/class-advk-winners.php:421
+#: includes/class-advk-winners.php:426
 msgid "Nur Teilnehmer mit allen richtigen Antworten"
 msgstr "Only participants who answered everything correctly"
 
-#: includes/class-advk-winners.php:422
+#: includes/class-advk-winners.php:427
 msgid "Zufällig ziehen"
 msgstr "Draw at random"
 
-#: includes/class-advk-winners.php:428
+#: includes/class-advk-winners.php:433
 msgid "Gewinnerliste"
 msgstr "Winner list"
 
-#: includes/class-advk-winners.php:443
+#: includes/class-advk-winners.php:448
 msgid "E-Mails an alle noch nicht benachrichtigten Gewinner senden?"
 msgstr "Send e-mails to all winners who have not been notified yet?"
 
-#: includes/class-advk-winners.php:451
+#: includes/class-advk-winners.php:456
 #, php-format
 msgid "Gewinner für Tag %d benachrichtigen"
 msgstr "Notify winners for day %d"
 
-#: includes/class-advk-winners.php:452
+#: includes/class-advk-winners.php:457
 msgid "Alle Gewinner benachrichtigen"
 msgstr "Notify all winners"
 
-#: includes/class-advk-winners.php:455
+#: includes/class-advk-winners.php:460
 msgid "Sendet die Gewinner-Mail nur an noch nicht benachrichtigte Gewinner."
 msgstr "Sends the winner e-mail only to winners who have not been notified yet."
 
-#: includes/class-advk-winners.php:465
+#: includes/class-advk-winners.php:470
 msgid "Ergebnis"
 msgstr "Result"
 
-#: includes/class-advk-winners.php:467
+#: includes/class-advk-winners.php:472
 msgid "Benachrichtigt"
 msgstr "Notified"
 
-#: includes/class-advk-winners.php:473
+#: includes/class-advk-winners.php:478
 msgid "Noch keine Gewinner gezogen."
 msgstr "No winners drawn yet."
 
-#: includes/class-advk-winners.php:506
+#: includes/class-advk-winners.php:511
 msgid "Wirklich alle Gewinner-Markierungen zurücksetzen?"
 msgstr "Really reset all winner markings?"
 
-#: includes/class-advk-winners.php:514
+#: includes/class-advk-winners.php:519
 #, php-format
 msgid "Gewinner für Tag %d zurücksetzen"
 msgstr "Reset winner for day %d"
 
-#: includes/class-advk-winners.php:515
+#: includes/class-advk-winners.php:520
 msgid "Alle Gewinner zurücksetzen"
 msgstr "Reset all winners"
+
+#~ msgid "Anzahl Gewinner"
+#~ msgstr "Number of winners"
+
+#~ msgid "Wie viele Gewinner bei der Auslosung gezogen werden. Die Preise unten werden auf die Gewinner verteilt (5 Preise/5 Gewinner = je einer; 3 Preise/1 Gewinner = alle drei)."
+#~ msgstr "How many winners are drawn. The prizes below are distributed across the winners (5 prizes/5 winners = one each; 3 prizes/1 winner = all three)."
 
 #, php-format
 #~ msgid "Vielen Dank für deine Teilnahme an %3$s %1$s. Wir drücken die Daumen für den %2$s."

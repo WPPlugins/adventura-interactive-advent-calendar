@@ -117,6 +117,16 @@
 		return el;
 	}
 
+	/* Total prizes/winners for a door: server prizeTotal, else sum of per-prize
+	   quantities, else the prize row count. */
+	function prizeTotalOf( data ) {
+		if ( data && typeof data.prizeTotal === 'number' && data.prizeTotal > 0 ) { return data.prizeTotal; }
+		if ( data && Array.isArray( data.prizes ) && data.prizes.length ) {
+			return data.prizes.reduce( function ( sum, p ) { return sum + ( ( p && p.qty > 0 ) ? p.qty : 1 ); }, 0 );
+		}
+		return 1;
+	}
+
 	/* ---------- particles (snow) ---------- */
 	function startSnow( appEl ) {
 		if ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) { return; }
@@ -825,7 +835,7 @@
 					frag.appendChild( makeRichText( data.sponsorText ) );
 				}
 				if ( showPrizes ) {
-					var pCount = ( Array.isArray( data.prizes ) && data.prizes.length ) ? data.prizes.length : 1;
+					var pCount = prizeTotalOf( data );
 					var teaserPrize = pCount > 1 ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pCount ) : data.prize;
 					frag.appendChild( h( 'div', { class: 'teaser' },
 						h( 'span', { class: 'ti' }, icon( 'gift', 22 ) ),
@@ -839,16 +849,19 @@
 				var prizes = ( Array.isArray( data.prizes ) && data.prizes.length )
 					? data.prizes
 					: [ { title: data.prize, text: data.prizeText, value: data.value, image: data.prizeImage } ];
-				var multi = prizes.length > 1;
-				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: multi ? t( 'prizesEyebrow', 'Die Gewinne' ) : t( 'prizeEyebrow', 'Der Gewinn' ) } ) );
-				frag.appendChild( h( 'h2', { class: 'step-title', text: multi ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), prizes.length ) : prizes[ 0 ].title } ) );
+				var sumQty = prizes.reduce( function ( sum, p ) { return sum + ( ( p && p.qty > 0 ) ? p.qty : 1 ); }, 0 );
+				var pTotal = prizeTotalOf( data );
+				var multiTitle = pTotal > 1;
+				var multi = prizes.length > 1 || sumQty > prizes.length;
+				frag.appendChild( h( 'p', { class: 'step-eyebrow', text: multiTitle ? t( 'prizesEyebrow', 'Die Gewinne' ) : t( 'prizeEyebrow', 'Der Gewinn' ) } ) );
+				frag.appendChild( h( 'h2', { class: 'step-title', text: multiTitle ? fmt( t( 'prizesTitle', '%s Preise zu gewinnen' ), pTotal ) : prizes[ 0 ].title } ) );
 
 				prizes.forEach( function ( p, i ) {
 					var card = h( 'div', { class: multi ? 'prize-card' : '' } );
 					if ( multi ) {
 						card.appendChild( h( 'div', { class: 'prize-card-head' },
 							h( 'span', { class: 'prize-idx', text: String( i + 1 ) } ),
-							h( 'b', { text: p.title } )
+							h( 'b', { text: ( p.qty > 1 ? ( p.qty + '\u00d7 ' ) : '' ) + p.title } )
 						) );
 					}
 					var img = h( 'div', { class: 'prize-img' } );

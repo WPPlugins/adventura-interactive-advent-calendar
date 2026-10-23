@@ -255,6 +255,7 @@ class ADVK_Shortcode {
 						'title' => isset( $p['title'] ) ? $p['title'] : '',
 						'text'  => self::rich_text( isset( $p['text'] ) ? $p['text'] : '' ),
 						'value' => isset( $p['value'] ) ? $p['value'] : '',
+						'qty'   => isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1,
 						'image' => isset( $p['image'] ) ? $p['image'] : '',
 					);
 				}
@@ -269,6 +270,7 @@ class ADVK_Shortcode {
 				'prizeText'   => self::rich_text( $d['prizeText'] ),
 				'value'       => $d['value'],
 				'prizes'      => $prizes,
+				'prizeTotal'  => isset( $d['winnerCount'] ) ? (int) $d['winnerCount'] : count( $prizes ),
 				'logo'        => $d['logo'],
 				'prizeImage'  => $d['prizeImage'],
 				'image'       => isset( $d['image'] ) ? $d['image'] : '',

@@ -105,14 +105,32 @@ class ADVK_Doors_CPT {
 		// Prize rows (multi-prize). Fall back to the legacy single prize so doors
 		// created before multi-prize support show their prize as the first row.
 		$prizes_raw = get_post_meta( $post->ID, '_advk_prizes', true );
+		$has_qty    = false;
+		if ( is_array( $prizes_raw ) ) {
+			foreach ( $prizes_raw as $r ) {
+				if ( is_array( $r ) && isset( $r['qty'] ) ) {
+					$has_qty = true;
+					break;
+				}
+			}
+		}
 		if ( ! is_array( $prizes_raw ) || empty( $prizes_raw ) ) {
 			$prizes_raw = array(
 				array( 'title' => $prize, 'text' => $prize_text, 'value' => $value, 'image_id' => $prize_id ),
 			);
 		}
-		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
-		if ( $winner_count < 1 ) {
-			$winner_count = count( $prizes_raw );
+		$prizes_raw = array_values( $prizes_raw );
+		// Legacy migration: older doors had a separate "Anzahl Gewinner". When no
+		// per-prize quantity exists yet, fold the extra winners into the first prize
+		// so the total number of winners is preserved.
+		$legacy_wc = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( ! $has_qty && $legacy_wc > count( $prizes_raw ) && isset( $prizes_raw[0] ) && is_array( $prizes_raw[0] ) ) {
+			$prizes_raw[0]['qty'] = 1 + ( $legacy_wc - count( $prizes_raw ) );
+		}
+		// Total winners = sum of per-prize quantities.
+		$winner_count = 0;
+		foreach ( $prizes_raw as $r ) {
+			$winner_count += ( is_array( $r ) && isset( $r['qty'] ) ) ? max( 1, (int) $r['qty'] ) : 1;
 		}
 
 		$donate_url  = (string) get_post_meta( $post->ID, '_advk_donate_url', true );
@@ -142,9 +160,9 @@ class ADVK_Doors_CPT {
 				<p class="description"><?php esc_html_e( 'Position des Türchens im Kalender.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 			<div class="advk-field">
-				<label class="advk-label" for="advk_winner_count"><?php esc_html_e( 'Anzahl Gewinner', 'adventura-interactive-advent-calendar' ); ?></label>
-				<input type="number" min="1" max="1000" id="advk_winner_count" name="advk_winner_count" value="<?php echo esc_attr( $winner_count ); ?>" />
-				<p class="description"><?php esc_html_e( 'Wie viele Gewinner bei der Auslosung gezogen werden. Die Preise unten werden auf die Gewinner verteilt (5 Preise/5 Gewinner = je einer; 3 Preise/1 Gewinner = alle drei).', 'adventura-interactive-advent-calendar' ); ?></p>
+				<label class="advk-label" for="advk_winner_total"><?php esc_html_e( 'Gewinner gesamt', 'adventura-interactive-advent-calendar' ); ?></label>
+				<input type="text" id="advk_winner_total" value="<?php echo esc_attr( $winner_count ); ?>" readonly style="max-width:90px;background:#f6f7f7;" />
+				<p class="description"><?php esc_html_e( 'Ergibt sich automatisch aus der Summe der „Anzahl“ je Preis (unten). So viele Gewinner werden ausgelost – z. B. 1× Preis A + 3× Preis B = 4 Gewinner.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
 		</div>
 
@@ -274,6 +292,7 @@ class ADVK_Doors_CPT {
 		$text  = isset( $p['text'] ) ? (string) $p['text'] : '';
 		$value = isset( $p['value'] ) ? (string) $p['value'] : '';
 		$img   = isset( $p['image_id'] ) ? (int) $p['image_id'] : 0;
+		$qty   = isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1;
 
 		$idx     = esc_attr( (string) $i );
 		$name    = 'advk_prizes[' . $idx . ']';
@@ -285,7 +304,11 @@ class ADVK_Doors_CPT {
 		<div class="advk-prize" data-idx="<?php echo $idx; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- already esc_attr'd above. ?>">
 			<div class="advk-prize-head">
 				<strong><?php esc_html_e( 'Preis', 'adventura-interactive-advent-calendar' ); ?> <span class="advk-prize-n"></span></strong>
-				<button type="button" class="button-link advk-prize-remove"><?php esc_html_e( 'Preis entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+				<label class="advk-prize-qty" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600;">
+					<?php esc_html_e( 'Anzahl', 'adventura-interactive-advent-calendar' ); ?>
+					<input type="number" min="1" max="1000" class="advk-qty-input" name="<?php echo esc_attr( $name ); ?>[qty]" value="<?php echo esc_attr( $qty ); ?>" style="width:70px;" />
+				</label>
+				<button type="button" class="button-link advk-prize-remove" style="margin-left:12px;"><?php esc_html_e( 'Preis entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
 			</div>
 			<div class="advk-field">
 				<label class="advk-label"><?php esc_html_e( 'Gewinn (Titel)', 'adventura-interactive-advent-calendar' ); ?></label>
@@ -344,18 +367,21 @@ class ADVK_Doors_CPT {
 			$text  = wp_kses_post( $row['text'] ?? '' );
 			$value = sanitize_text_field( $row['value'] ?? '' );
 			$imgid = isset( $row['image_id'] ) ? (int) $row['image_id'] : 0;
+			$qty   = isset( $row['qty'] ) ? min( 1000, max( 1, (int) $row['qty'] ) ) : 1;
 			if ( '' === $title && '' === $text && '' === $value && ! $imgid ) {
 				continue;
 			}
-			$prizes_out[] = array( 'title' => $title, 'text' => $text, 'value' => $value, 'image_id' => $imgid );
+			$prizes_out[] = array( 'title' => $title, 'text' => $text, 'value' => $value, 'qty' => $qty, 'image_id' => $imgid );
 		}
 		update_post_meta( $post_id, '_advk_prizes', $prizes_out );
 
-		$winner_count = isset( $_POST['advk_winner_count'] ) ? (int) $_POST['advk_winner_count'] : 0;
-		if ( $winner_count < 1 ) {
-			$winner_count = max( 1, count( $prizes_out ) );
+		// Total winners = sum of per-prize quantities (kept in the legacy meta too).
+		$winner_count = 0;
+		foreach ( $prizes_out as $pr ) {
+			$winner_count += isset( $pr['qty'] ) ? max( 1, (int) $pr['qty'] ) : 1;
 		}
-		update_post_meta( $post_id, '_advk_winner_count', min( 1000, $winner_count ) );
+		$winner_count = max( 1, min( 100000, $winner_count ) );
+		update_post_meta( $post_id, '_advk_winner_count', $winner_count );
 
 		// Mirror the first prize into the legacy single-prize meta for compat.
 		$first = isset( $prizes_out[0] ) ? $prizes_out[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image_id' => 0 );

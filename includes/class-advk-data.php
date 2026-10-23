@@ -298,6 +298,7 @@ class ADVK_Data {
 					'title' => $d['prize'],
 					'text'  => $d['prizeText'],
 					'value' => $d['value'],
+					'qty'   => 1,
 					'image' => '',
 				),
 			);
@@ -464,9 +465,21 @@ class ADVK_Data {
 			)
 		);
 
-		$winner_count = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
-		if ( $winner_count < 1 ) {
-			$winner_count = max( 1, count( $prizes ) );
+		// Number of winners = total prize quantity (sum of each prize's "Anzahl").
+		// Backward compatible: if no per-prize quantities are used (all 1) but a
+		// legacy "Anzahl Gewinner" was set higher, honour that instead.
+		$sum_qty = 0;
+		foreach ( $prizes as $p ) {
+			$sum_qty += isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1;
+		}
+		$n_prizes  = count( $prizes );
+		$stored_wc = (int) get_post_meta( $post->ID, '_advk_winner_count', true );
+		if ( $sum_qty > $n_prizes ) {
+			$winner_count = $sum_qty;
+		} elseif ( $stored_wc > $n_prizes ) {
+			$winner_count = $stored_wc;
+		} else {
+			$winner_count = max( 1, $n_prizes );
 		}
 
 		$first = isset( $prizes[0] ) ? $prizes[0] : array( 'title' => '', 'text' => '', 'value' => '', 'image' => '' );
@@ -513,6 +526,7 @@ class ADVK_Data {
 				$text  = isset( $row['text'] ) ? (string) $row['text'] : '';
 				$value = isset( $row['value'] ) ? (string) $row['value'] : '';
 				$img   = isset( $row['image_id'] ) ? (int) $row['image_id'] : 0;
+				$qty   = isset( $row['qty'] ) ? max( 1, (int) $row['qty'] ) : 1;
 				// Skip fully empty rows.
 				if ( '' === $title && '' === $text && '' === $value && ! $img ) {
 					continue;
@@ -521,6 +535,7 @@ class ADVK_Data {
 					'title' => $title,
 					'text'  => $text,
 					'value' => $value,
+					'qty'   => $qty,
 					'image' => $img ? (string) wp_get_attachment_image_url( $img, 'large' ) : '',
 				);
 			}
@@ -532,6 +547,7 @@ class ADVK_Data {
 				'title' => isset( $legacy['title'] ) ? (string) $legacy['title'] : '',
 				'text'  => isset( $legacy['text'] ) ? (string) $legacy['text'] : '',
 				'value' => isset( $legacy['value'] ) ? (string) $legacy['value'] : '',
+				'qty'   => 1,
 				'image' => $img ? (string) wp_get_attachment_image_url( $img, 'large' ) : '',
 			);
 		}

@@ -220,9 +220,14 @@ class ADVK_Winners {
 		$titles = array();
 		foreach ( $prizes as $p ) {
 			$title = isset( $p['title'] ) ? trim( (string) $p['title'] ) : '';
-			if ( '' !== $title ) {
-				$titles[] = $title;
-			}
+			if ( '' === $title ) {
+					continue;
+				}
+				// Repeat each prize by its quantity (3x Prize Z -> three winners).
+				$qty = isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1;
+				for ( $q = 0; $q < $qty; $q++ ) {
+					$titles[] = $title;
+				}
 		}
 		$wc = max( 1, count( $picked ) );
 		$byWinner = array();
