@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,10 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.3.5 =
+* New: the optional "Follow" (social media) step can now be turned off entirely, and its intro text and the note below it are editable under Settings.
+* New: the door editor hides the sponsor, prize and social fields when those are globally disabled (pure "doors + text" mode), so you are not asked for data the door does not need.
 
 = 1.3.4 =
 * Fix: number of winners is independent of prize quantities again. A door can give several prizes to ONE winner (a bundle) or one each — set "number of winners" freely; the prize quantities only control how many of each prize exist and how the draw distributes them.

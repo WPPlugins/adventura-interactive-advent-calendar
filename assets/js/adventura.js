@@ -608,6 +608,7 @@
 		// "doors + text" calendar). Defaults: both shown.
 		var showSponsor = settings.showSponsor !== false;
 		var showPrizes  = settings.showPrizes !== false;
+		var showSocial  = settings.showSocial !== false; // the "follow" step can be turned off
 		var hasSponsorText = !! ( data.sponsorText && String( data.sponsorText ).length );
 		// Keep the first step when there is sponsor branding OR text to show.
 		var sponsorStep = showSponsor || hasSponsorText;
@@ -625,7 +626,7 @@
 			} else {
 				quiz.forEach( function ( _, i ) { steps.push( { type: 'quiz', qIndex: i } ); } );
 			}
-			if ( showSponsor ) { steps.push( { type: 'social' } ); } // "Folge <Sponsor>" only makes sense with sponsors
+			if ( showSponsor && showSocial ) { steps.push( { type: 'social' } ); } // "Folge <Sponsor>" — only with sponsors, and when enabled in settings
 			steps.push( { type: 'form' } );
 			steps.push( { type: 'done' } );
 		} else {

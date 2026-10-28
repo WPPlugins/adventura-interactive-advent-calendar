@@ -87,6 +87,15 @@ class ADVK_Doors_CPT {
 	public function render_meta_box( $post ) {
 		wp_nonce_field( 'advk_save_door', 'advk_door_nonce' );
 
+		// Global display settings decide which editor sections are relevant.
+		$gopts          = ADVK_Settings::get_options();
+		$show_sponsor   = ! empty( $gopts['show_sponsor'] );
+		$show_prizes    = ! empty( $gopts['show_prizes'] );
+		$social_enabled = ! empty( $gopts['social_enabled'] );
+		$hide_sponsor   = $show_sponsor ? '' : ' style="display:none"';
+		$hide_prizes    = $show_prizes ? '' : ' style="display:none"';
+		$hide_social    = ( $show_sponsor && $social_enabled ) ? '' : ' style="display:none"';
+
 		$day          = (int) get_post_meta( $post->ID, '_advk_day', true );
 		$sponsor_text = (string) get_post_meta( $post->ID, '_advk_sponsor_text', true );
 		$prize        = (string) get_post_meta( $post->ID, '_advk_prize', true );
@@ -145,13 +154,16 @@ class ADVK_Doors_CPT {
 			'newsletter' => 'Newsletter',
 		);
 		?>
+		<?php if ( ! $show_sponsor || ! $show_prizes ) : ?>
+			<div class="notice notice-info inline" style="margin:0 0 14px;"><p><?php esc_html_e( 'Hinweis: In den Einstellungen sind Sponsoren und/oder Preise ausgeblendet („Türchen + Text“-Modus). Nicht benötigte Felder sind hier daher ausgeblendet – unter Adventura → Einstellungen änderbar.', 'adventura-interactive-advent-calendar' ); ?></p></div>
+		<?php endif; ?>
 		<div class="advk-grid2">
 			<div class="advk-field">
 				<label class="advk-label" for="advk_day"><?php esc_html_e( 'Tag (1–24)', 'adventura-interactive-advent-calendar' ); ?></label>
 				<input type="number" min="1" max="24" id="advk_day" name="advk_day" value="<?php echo esc_attr( $day ? $day : '' ); ?>" />
 				<p class="description"><?php esc_html_e( 'Position des Türchens im Kalender.', 'adventura-interactive-advent-calendar' ); ?></p>
 			</div>
-			<div class="advk-field">
+			<div class="advk-field"<?php echo $hide_prizes; ?>>
 				<label class="advk-label" for="advk_winner_count"><?php esc_html_e( 'Anzahl Gewinner', 'adventura-interactive-advent-calendar' ); ?></label>
 				<input type="number" min="1" max="100000" id="advk_winner_count" name="advk_winner_count" value="<?php echo esc_attr( $winner_count ); ?>" />
 				<p class="description">
@@ -161,23 +173,25 @@ class ADVK_Doors_CPT {
 			</div>
 		</div>
 
+		<?php if ( $show_sponsor ) : ?>
 		<p class="description" style="margin-top:-8px;margin-bottom:14px;">
 			<?php esc_html_e( 'Der Sponsor-Name ist der Titel oben.', 'adventura-interactive-advent-calendar' ); ?>
 		</p>
+		<?php endif; ?>
 
 		<div class="advk-field">
-			<label class="advk-label" for="advk_sponsor_text"><?php esc_html_e( 'Text über den Sponsor', 'adventura-interactive-advent-calendar' ); ?></label>
+			<label class="advk-label" for="advk_sponsor_text"><?php echo $show_sponsor ? esc_html__( 'Text über den Sponsor', 'adventura-interactive-advent-calendar' ) : esc_html__( 'Text (wird im Türchen angezeigt)', 'adventura-interactive-advent-calendar' ); ?></label>
 			<textarea id="advk_sponsor_text" name="advk_sponsor_text"><?php echo esc_textarea( $sponsor_text ); ?></textarea>
 				<button type="button" class="button advk-insert-img"><?php esc_html_e( 'Bild einfügen', 'adventura-interactive-advent-calendar' ); ?></button> <p class="description"><?php echo esc_html__( 'HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
-		<div class="advk-field">
+		<div class="advk-field"<?php echo $hide_sponsor; ?>>
 			<label class="advk-label" for="advk_sponsor_url"><?php esc_html_e( 'Sponsor-Website (Link)', 'adventura-interactive-advent-calendar' ); ?></label>
 			<input type="url" id="advk_sponsor_url" name="advk_sponsor_url" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, '_advk_sponsor_url', true ) ); ?>" placeholder="https://…" />
 			<p class="description"><?php esc_html_e( 'Optional. Ist ein Link gesetzt, öffnet ein Klick auf das Sponsor-Logo diese Seite in einem neuen Tab.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
-		<div class="advk-field advk-media-prev">
+		<div class="advk-field advk-media-prev"<?php echo $hide_sponsor; ?>>
 			<label class="advk-label"><?php esc_html_e( 'Sponsor-Logo', 'adventura-interactive-advent-calendar' ); ?></label>
 			<input type="hidden" name="advk_logo_id" id="advk_logo_id" value="<?php echo esc_attr( $logo_id ); ?>" />
 			<div id="advk_logo_prev"><?php if ( $logo_id ) { echo wp_get_attachment_image( $logo_id, 'medium' ); } ?></div>
@@ -194,6 +208,7 @@ class ADVK_Doors_CPT {
 			<p class="description"><?php esc_html_e( 'Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
+		<div class="advk-prizes-section"<?php echo $hide_prizes; ?>>
 		<h3><?php esc_html_e( 'Preise', 'adventura-interactive-advent-calendar' ); ?></h3>
 		<p class="description" style="margin-bottom:12px;">
 			<?php esc_html_e( 'Ein oder mehrere Preise für dieses Türchen. Bei der Auslosung werden sie auf die gezogenen Gewinner verteilt.', 'adventura-interactive-advent-calendar' ); ?>
@@ -206,6 +221,7 @@ class ADVK_Doors_CPT {
 		</div>
 		<button type="button" class="button" id="advk-add-prize"><?php esc_html_e( '+ Preis hinzufügen', 'adventura-interactive-advent-calendar' ); ?></button>
 		<script type="text/html" id="advk-prize-tpl"><?php echo self::prize_row_html( '__i__', array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- prize_row_html() escapes every field. ?></script>
+		</div><!-- .advk-prizes-section -->
 
 		<h3><?php esc_html_e( 'Spenden-Button (optional)', 'adventura-interactive-advent-calendar' ); ?></h3>
 		<div class="advk-field">
@@ -219,7 +235,7 @@ class ADVK_Doors_CPT {
 				<button type="button" class="button advk-insert-img"><?php esc_html_e( 'Bild einfügen', 'adventura-interactive-advent-calendar' ); ?></button> <p class="description"><?php echo esc_html__( 'HTML erlaubt: Leerzeilen werden zu Absätzen; Formatierungen wie Fett, Kursiv, Links, Listen und Bilder sind möglich. Eingefügte Bilder sind im Kalender per Klick vergrößerbar.', 'adventura-interactive-advent-calendar' ); ?></p>
 		</div>
 
-		<div class="advk-field">
+		<div class="advk-field"<?php echo $hide_social; ?>>
 			<label class="advk-label"><?php esc_html_e( 'Social-Media-Kanäle (optionaler Schritt)', 'adventura-interactive-advent-calendar' ); ?></label>
 			<p class="description" style="margin:0 0 10px;"><?php esc_html_e( 'Kanal anhaken, der beim „Folge …“-Schritt erscheinen soll, und den Link zum Profil eintragen. Der Folgen-Button öffnet den Link in einem neuen Tab.', 'adventura-interactive-advent-calendar' ); ?></p>
 			<?php

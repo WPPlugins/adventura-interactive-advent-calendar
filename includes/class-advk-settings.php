@@ -86,6 +86,9 @@ class ADVK_Settings {
 			'winners_full_name' => 0,
 			'show_sponsor'   => 1,
 			'show_prizes'    => 1,
+			'social_enabled' => 1,
+			'social_text'    => '',
+			'social_skip_note' => '',
 			'share_enabled'  => 1,
 			'share_image_id' => 0,
 			'share_image_url' => '',
@@ -262,6 +265,9 @@ class ADVK_Settings {
 		$out['winners_full_name'] = empty( $input['winners_full_name'] ) ? 0 : 1;
 		$out['show_sponsor'] = empty( $input['show_sponsor'] ) ? 0 : 1;
 		$out['show_prizes']  = empty( $input['show_prizes'] ) ? 0 : 1;
+		$out['social_enabled']   = empty( $input['social_enabled'] ) ? 0 : 1;
+		$out['social_text']      = sanitize_textarea_field( $input['social_text'] ?? '' );
+		$out['social_skip_note'] = sanitize_text_field( $input['social_skip_note'] ?? '' );
 		$out['share_enabled'] = empty( $input['share_enabled'] ) ? 0 : 1;
 		$out['share_image_id'] = isset( $input['share_image_id'] ) ? (int) $input['share_image_id'] : 0;
 		$out['share_image_url'] = isset( $input['share_image_url'] ) ? esc_url_raw( trim( (string) $input['share_image_url'] ) ) : '';
@@ -442,6 +448,17 @@ class ADVK_Settings {
 								<label style="display:block;margin-bottom:6px;"><input type="checkbox" name="<?php echo esc_attr( $this->name( 'show_sponsor' ) ); ?>" value="1" <?php checked( $o['show_sponsor'], 1 ); ?> /> <?php esc_html_e( 'Sponsoren anzeigen (Logo, „Präsentiert von …“ und Sponsor-Name)', 'adventura-interactive-advent-calendar' ); ?></label>
 								<label style="display:block;"><input type="checkbox" name="<?php echo esc_attr( $this->name( 'show_prizes' ) ); ?>" value="1" <?php checked( $o['show_prizes'], 1 ); ?> /> <?php esc_html_e( 'Preise/Gewinne anzeigen (Gewinn-Schritt und „Heute zu gewinnen“)', 'adventura-interactive-advent-calendar' ); ?></label>
 								<p class="description"><?php esc_html_e( 'Beides aus = reiner „Türchen + Text“-Modus: Das Türchen öffnet und zeigt nur den Text (ohne Sponsor-Branding und ohne Gewinn). Der Text kommt weiterhin aus dem Feld „Text über den Sponsor“ im Türchen.', 'adventura-interactive-advent-calendar' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Folge-Schritt (Social Media)', 'adventura-interactive-advent-calendar' ); ?></th>
+							<td>
+								<label style="display:block;margin-bottom:10px;"><input type="checkbox" name="<?php echo esc_attr( $this->name( 'social_enabled' ) ); ?>" value="1" <?php checked( $o['social_enabled'], 1 ); ?> /> <?php esc_html_e( 'Folge-Schritt anzeigen (Besucher können den Social-Media-Kanälen des Sponsors folgen)', 'adventura-interactive-advent-calendar' ); ?></label>
+								<p style="margin:0 0 4px;"><label for="advk_social_text"><strong><?php esc_html_e( 'Einleitungstext', 'adventura-interactive-advent-calendar' ); ?></strong></label></p>
+								<textarea id="advk_social_text" class="large-text" rows="2" name="<?php echo esc_attr( $this->name( 'social_text' ) ); ?>" placeholder="<?php echo esc_attr__( 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen.', 'adventura-interactive-advent-calendar' ); ?>"><?php echo esc_textarea( $o['social_text'] ); ?></textarea>
+								<p style="margin:10px 0 4px;"><label for="advk_social_skip"><strong><?php esc_html_e( 'Hinweis darunter', 'adventura-interactive-advent-calendar' ); ?></strong></label></p>
+								<input type="text" id="advk_social_skip" class="large-text" name="<?php echo esc_attr( $this->name( 'social_skip_note' ) ); ?>" placeholder="<?php echo esc_attr__( 'Dieser Schritt ist optional, erhöht aber die Gewinnchancen.', 'adventura-interactive-advent-calendar' ); ?>" value="<?php echo esc_attr( $o['social_skip_note'] ); ?>" />
+								<p class="description"><?php esc_html_e( 'Leer lassen = Standardtext. Die Kanäle und Profil-Links legst du pro Türchen im Türchen-Editor fest.', 'adventura-interactive-advent-calendar' ); ?></p>
 							</td>
 						</tr>
 						<tr>

@@ -338,6 +338,7 @@ class ADVK_Shortcode {
 				'credit'    => ! empty( $opts['credit_badge'] ),
 				'showSponsor' => ! empty( $opts['show_sponsor'] ),
 				'showPrizes'  => ! empty( $opts['show_prizes'] ),
+				'showSocial'  => ! empty( $opts['social_enabled'] ),
 				'share'     => ! empty( $opts['share_enabled'] ),
 				// Logged-in admins may open and play through every door regardless
 				// of the date (preview/testing). The server mirrors this bypass.
@@ -480,12 +481,12 @@ class ADVK_Shortcode {
 			'socialEyebrow'   => __( 'Optionaler Schritt', 'adventura-interactive-advent-calendar' ),
 			/* translators: %s: sponsor name. */
 			'socialTitle'     => __( 'Folge %s', 'adventura-interactive-advent-calendar' ),
-			'socialText'      => __( 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
+			'socialText'      => ( isset( $opts['social_text'] ) && '' !== trim( (string) $opts['social_text'] ) ) ? (string) $opts['social_text'] : __( 'Bleib auf dem Laufenden — das Folgen ist freiwillig und keine Voraussetzung für die Teilnahme, aber erhöht die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
 			'socialOpen'      => __( 'Profil öffnen ↗', 'adventura-interactive-advent-calendar' ),
 			'socialNow'       => __( 'Du folgst jetzt', 'adventura-interactive-advent-calendar' ),
 			'socialFollowing' => __( 'Folge ich ✓', 'adventura-interactive-advent-calendar' ),
 			'socialFollow'    => __( 'Folgen', 'adventura-interactive-advent-calendar' ),
-			'socialSkipNote'  => __( 'Dieser Schritt ist optional, erhöht aber die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
+			'socialSkipNote'  => ( isset( $opts['social_skip_note'] ) && '' !== trim( (string) $opts['social_skip_note'] ) ) ? (string) $opts['social_skip_note'] : __( 'Dieser Schritt ist optional, erhöht aber die Gewinnchancen.', 'adventura-interactive-advent-calendar' ),
 
 			// Donation (optional step).
 			'donateEyebrow'   => __( 'Gutes tun & Extra-Chance', 'adventura-interactive-advent-calendar' ),
