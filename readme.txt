@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,9 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.3.6 =
+* Fix: doors unlocked one hour too early in timezones ahead of UTC (e.g. UTC+1 opened at 23:00 instead of 00:00). The current day is now derived correctly in the site timezone (no double offset).
 
 = 1.3.5 =
 * New: the optional "Follow" (social media) step can now be turned off entirely, and its intro text and the note below it are editable under Settings.

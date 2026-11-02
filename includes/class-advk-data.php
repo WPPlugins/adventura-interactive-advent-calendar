@@ -353,8 +353,11 @@ class ADVK_Data {
 		}
 
 		$mode = isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent';
-		$now  = current_time( 'timestamp' );
 
+		// NOTE: use wp_date() WITHOUT a timestamp here. wp_date() already converts
+		// the current time into the site timezone. Passing current_time('timestamp')
+		// (which is itself already offset) would apply the timezone offset twice and
+		// unlock doors an hour early in UTC+1 (23:00 instead of 00:00).
 		if ( 'startdate' === $mode ) {
 			// One item unlocks per day from the configured start date.
 			$start = isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '';
@@ -362,7 +365,7 @@ class ADVK_Data {
 				return 0;
 			}
 			$start_ts = strtotime( $start . ' 00:00:00' );
-			$today_ts = strtotime( wp_date( 'Y-m-d', $now ) . ' 00:00:00' );
+			$today_ts = strtotime( wp_date( 'Y-m-d' ) . ' 00:00:00' );
 			if ( ! $start_ts || $today_ts < $start_ts ) {
 				return 0;
 			}
@@ -370,9 +373,9 @@ class ADVK_Data {
 			return max( 0, min( $count, $days ) );
 		}
 
-		// Advent mode: derive from the December date.
-		$month = (int) wp_date( 'n', $now );
-		$day   = (int) wp_date( 'j', $now );
+		// Advent mode: derive from the December date (in the site timezone).
+		$month = (int) wp_date( 'n' );
+		$day   = (int) wp_date( 'j' );
 		if ( 12 === $month && $day >= 1 ) {
 			return min( $count, $day );
 		}
