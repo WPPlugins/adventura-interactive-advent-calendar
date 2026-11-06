@@ -278,6 +278,18 @@
 .advk-app .flow-close { border:none; background: var(--surface-2); color: var(--ink-soft); width:34px; height:34px;
 	border-radius:50%; display:flex; align-items:center; justify-content:center; transition: all .2s; }
 .advk-app .flow-close:hover { background: var(--line); color: var(--ink); }
+/* Theme-proof close icon: some themes (e.g. Kadence) recolor buttons or restyle
+   SVGs, which could hide the "X". Force the icon's own stroke/fill/size/color so
+   no theme CSS can swallow it. */
+.advk-app .flow-close { color: var(--ink-soft) !important; }
+.advk-app .flow-close:hover { color: var(--ink) !important; }
+.advk-app .flow-close svg { width:20px !important; height:20px !important; display:block !important; opacity:1 !important; }
+.advk-app .flow-close svg,
+.advk-app .flow-close svg path {
+	fill: none !important;
+	stroke: currentColor !important;
+	stroke-width: 2 !important;
+}
 
 /* flex:1 + min-height:0 lets the body shrink and scroll while the header
    (.flow-top) and footer (.flow-foot) stay pinned and fully visible — even

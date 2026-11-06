@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.6
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,16 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.4.0 =
+* New: when extra participation-form fields are active (Adventura Pro), they can now be filled in the "Add participant manually" form too, and their values are shown stacked (label over value) in the entry detail.
+* Fix: the door pop-up "close" (X) icon is now theme-proof — it can no longer be hidden by themes that recolor buttons or restyle SVGs (e.g. Kadence).
+* New: fully redesigned admin area (dashboard, doors, entries, draw, settings) with a branded sidebar.
+* New: a "Pro" entry in the plugin sidebar links to Adventura Pro (shown until the Pro add-on is installed).
+* New (developer): extension hooks so add-ons (Adventura Pro) can plug in without forking — actions advk_door_meta_box_after, advk_door_save and advk_door_after_door_image; filters advk_public_door and advk_show_credit / advk_credit_text / advk_credit_url.
+* New: the calendar tile can show a different graphic once a door has been played (provided by the Adventura Pro add-on).
+* New: a "Pro" page under the Adventura menu points to the optional Adventura Pro add-on (hidden automatically when Pro is active).
+* New (developer): optional extra participation-form fields via the advk_extra_fields filter; values are stored (new entries column) and shown in the entries list + CSV. Field definitions come from the Adventura Pro add-on.
 
 = 1.3.6 =
 * Fix: doors unlocked one hour too early in timezones ahead of UTC (e.g. UTC+1 opened at 23:00 instead of 00:00). The current day is now derived correctly in the site timezone (no double offset).

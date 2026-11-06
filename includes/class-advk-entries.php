@@ -9,11 +9,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class ADVK_Entries {
 
+	/**
+	 * Schema revision for the entries table, bumped independently of the plugin
+	 * version so an in-place update migrates the table (dbDelta adds any missing
+	 * columns/keys) even when the plugin version string stays the same.
+	 *   2 = added the `calendar` column (multi-calendar support).
+	 */
+	const SCHEMA = 2;
+
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Dedicated data layer for the custom {prefix}advk_entries table: the table name comes from $wpdb->prefix, every user value is bound through $wpdb->prepare(), and ORDER BY columns/direction are whitelisted. Object caching is not applicable to these per-request admin/AJAX reads.
 
 	public static function table_name() {
 		global $wpdb;
 		return $wpdb->prefix . 'advk_entries';
+	}
+
+	/**
+	 * Clamp a day filter to the valid range (1..31), or 0 for "no day filter".
+	 *
+	 * @param mixed $day Day value.
+	 * @return int
+	 */
+	private static function clamp_day( $day ) {
+		$day = (int) $day;
+		return ( $day >= 1 && $day <= 31 ) ? $day : 0;
 	}
 
 	public static function create_table() {
@@ -25,6 +44,7 @@ class ADVK_Entries {
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			created_at DATETIME NOT NULL,
 			day TINYINT(3) UNSIGNED NOT NULL,
+			calendar VARCHAR(64) NOT NULL DEFAULT '',
 			first_name VARCHAR(190) NOT NULL DEFAULT '',
 			last_name VARCHAR(190) NOT NULL DEFAULT '',
 			email VARCHAR(190) NOT NULL DEFAULT '',
@@ -39,8 +59,10 @@ class ADVK_Entries {
 			referred_by VARCHAR(20) NOT NULL DEFAULT '',
 			ip VARCHAR(100) NOT NULL DEFAULT '',
 			consent_ref VARCHAR(255) NOT NULL DEFAULT '',
+			extra_fields LONGTEXT NULL,
 			PRIMARY KEY  (id),
 			KEY day (day),
+			KEY calendar (calendar),
 			KEY email (email),
 			KEY is_winner (is_winner),
 			KEY ref_code (ref_code),
@@ -77,8 +99,10 @@ class ADVK_Entries {
 				'referred_by'     => isset( $data['referred_by'] ) ? $data['referred_by'] : '',
 				'ip'              => $data['ip'],
 				'consent_ref'     => isset( $data['consent_ref'] ) ? $data['consent_ref'] : '',
+				'extra_fields'    => isset( $data['extra_fields'] ) ? $data['extra_fields'] : '',
+				'calendar'        => isset( $data['calendar'] ) ? (string) $data['calendar'] : '',
 			),
-			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s' )
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : false;
 	}
@@ -177,14 +201,15 @@ class ADVK_Entries {
 	 * @param int    $day   Day.
 	 * @return bool
 	 */
-	public static function email_exists_for_day( $email, $day ) {
+	public static function email_exists_for_day( $email, $day, $calendar = '' ) {
 		global $wpdb;
 		$table = self::table_name();
 		$found = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT id FROM {$table} WHERE day = %d AND email = %s LIMIT 1",
+				"SELECT id FROM {$table} WHERE day = %d AND email = %s AND calendar = %s LIMIT 1",
 				(int) $day,
-				$email
+				$email,
+				(string) $calendar
 			)
 		);
 		return ! empty( $found );
@@ -229,7 +254,7 @@ class ADVK_Entries {
 
 		$per_page     = isset( $args['per_page'] ) ? (int) $args['per_page'] : 25;
 		$offset       = isset( $args['offset'] ) ? (int) $args['offset'] : 0;
-		$day          = isset( $args['day'] ) ? (int) $args['day'] : 0;
+		$day          = self::clamp_day( isset( $args['day'] ) ? $args['day'] : 0 );
 		$winners_only = ! empty( $args['winners_only'] );
 
 		$allowed_orderby = array( 'created_at', 'day', 'last_name', 'correct_count' );
@@ -238,12 +263,27 @@ class ADVK_Entries {
 
 		$clauses = array( '1=1' );
 		$prep    = array();
-		if ( $day >= 1 && $day <= 24 ) {
+		if ( $day >= 1 ) {
 			$clauses[] = 'day = %d';
 			$prep[]    = $day;
 		}
 		if ( $winners_only ) {
 			$clauses[] = 'is_winner = 1';
+		}
+		// Optional calendar scope: an explicit 'calendar' key (even '') filters to
+		// that calendar; omitting it (or null) returns entries across all calendars.
+		if ( array_key_exists( 'calendar', $args ) && null !== $args['calendar'] ) {
+			$clauses[] = 'calendar = %s';
+			$prep[]    = (string) $args['calendar'];
+		}
+		// Optional free-text search over name / email / lot number.
+		if ( ! empty( $args['search'] ) ) {
+			$like      = '%' . $wpdb->esc_like( (string) $args['search'] ) . '%';
+			$clauses[] = '( first_name LIKE %s OR last_name LIKE %s OR email LIKE %s OR losnr LIKE %s )';
+			$prep[]    = $like;
+			$prep[]    = $like;
+			$prep[]    = $like;
+			$prep[]    = $like;
 		}
 		$where = implode( ' AND ', $clauses );
 
@@ -254,13 +294,35 @@ class ADVK_Entries {
 		return $wpdb->get_results( $wpdb->prepare( $sql, $prep ) );
 	}
 
-	public static function count( $day = 0 ) {
+	public static function count( $day = 0, $calendar = null, $search = '' ) {
 		global $wpdb;
 		$table = self::table_name();
-		if ( $day >= 1 && $day <= 24 ) {
-			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE day = %d", $day ) );
+		$day   = self::clamp_day( $day );
+
+		$clauses = array();
+		$prep    = array();
+		if ( $day >= 1 ) {
+			$clauses[] = 'day = %d';
+			$prep[]    = $day;
 		}
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		if ( null !== $calendar ) {
+			$clauses[] = 'calendar = %s';
+			$prep[]    = (string) $calendar;
+		}
+		if ( '' !== (string) $search ) {
+			$like      = '%' . $wpdb->esc_like( (string) $search ) . '%';
+			$clauses[] = '( first_name LIKE %s OR last_name LIKE %s OR email LIKE %s OR losnr LIKE %s )';
+			$prep[]    = $like;
+			$prep[]    = $like;
+			$prep[]    = $like;
+			$prep[]    = $like;
+		}
+		if ( empty( $clauses ) ) {
+			return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		}
+		$where = implode( ' AND ', $clauses );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is fixed literals; values bound via $prep.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $prep ) );
 	}
 
 	/* ---------------- reporting ---------------- */
@@ -270,19 +332,31 @@ class ADVK_Entries {
 	 *
 	 * @return array
 	 */
-	public static function stats() {
+	public static function stats( $calendar = null ) {
 		global $wpdb;
 		$table = self::table_name();
 
-		$total            = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
-		$unique_emails    = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT email) FROM {$table}" );
-		$winners          = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE is_winner = 1" );
-		$full_correct     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE total_questions > 0 AND correct_count = total_questions" );
-		$sum_correct      = (int) $wpdb->get_var( "SELECT COALESCE(SUM(correct_count),0) FROM {$table}" );
-		$sum_questions    = (int) $wpdb->get_var( "SELECT COALESCE(SUM(total_questions),0) FROM {$table}" );
+		// Shared calendar scope: null = all calendars; a string (incl. '') = that
+		// calendar only. Using a "1 = 1" fallback keeps every query uniform.
+		$cal_where = ( null !== $calendar ) ? 'calendar = %s' : '1 = 1';
+
+		$agg = function ( $select, $extra = '' ) use ( $wpdb, $table, $cal_where, $calendar ) {
+			$sql = "SELECT {$select} FROM {$table} WHERE {$cal_where}" . ( '' !== $extra ? " AND {$extra}" : '' );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $select/$extra/$cal_where are fixed literals; the calendar value is bound.
+			return null !== $calendar ? $wpdb->get_var( $wpdb->prepare( $sql, (string) $calendar ) ) : $wpdb->get_var( $sql );
+		};
+
+		$total         = (int) $agg( 'COUNT(*)' );
+		$unique_emails = (int) $agg( 'COUNT(DISTINCT email)' );
+		$winners       = (int) $agg( 'COUNT(*)', 'is_winner = 1' );
+		$full_correct  = (int) $agg( 'COUNT(*)', 'total_questions > 0 AND correct_count = total_questions' );
+		$sum_correct   = (int) $agg( 'COALESCE(SUM(correct_count),0)' );
+		$sum_questions = (int) $agg( 'COALESCE(SUM(total_questions),0)' );
 
 		// Per-day counts.
-		$rows    = $wpdb->get_results( "SELECT day, COUNT(*) AS c FROM {$table} GROUP BY day", ARRAY_A );
+		$sql_pd  = "SELECT day, COUNT(*) AS c FROM {$table} WHERE {$cal_where} GROUP BY day";
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $cal_where is a fixed literal; the calendar value is bound.
+		$rows    = null !== $calendar ? $wpdb->get_results( $wpdb->prepare( $sql_pd, (string) $calendar ), ARRAY_A ) : $wpdb->get_results( $sql_pd, ARRAY_A );
 		$per_day = array_fill( 1, 24, 0 );
 		foreach ( $rows as $r ) {
 			$d = (int) $r['day'];
@@ -313,7 +387,7 @@ class ADVK_Entries {
 	 * @param bool $correct_only Restrict pool to full-correct entries.
 	 * @return object|null The winning entry, or null if pool empty.
 	 */
-	public static function draw_winner( $day, $correct_only = false ) {
+	public static function draw_winner( $day, $correct_only = false, $calendar = null ) {
 		global $wpdb;
 		$table = self::table_name();
 
@@ -321,6 +395,10 @@ class ADVK_Entries {
 		$prep  = array( (int) $day );
 		if ( $correct_only ) {
 			$where .= ' AND total_questions > 0 AND correct_count = total_questions';
+		}
+		if ( null !== $calendar ) {
+			$where .= ' AND calendar = %s';
+			$prep[] = (string) $calendar;
 		}
 
 		$id = $wpdb->get_var(
@@ -344,7 +422,7 @@ class ADVK_Entries {
 	 * @param bool $correct_only Only among fully-correct entries.
 	 * @return array Entry objects (may be fewer than $count if not enough entries).
 	 */
-	public static function draw_winners( $day, $count, $correct_only = false ) {
+	public static function draw_winners( $day, $count, $correct_only = false, $calendar = null ) {
 		global $wpdb;
 		$table = self::table_name();
 		$count = max( 1, (int) $count );
@@ -353,6 +431,10 @@ class ADVK_Entries {
 		$prep  = array( (int) $day );
 		if ( $correct_only ) {
 			$where .= ' AND total_questions > 0 AND correct_count = total_questions';
+		}
+		if ( null !== $calendar ) {
+			$where .= ' AND calendar = %s';
+			$prep[] = (string) $calendar;
 		}
 		$prep[] = $count;
 
@@ -374,13 +456,17 @@ class ADVK_Entries {
 	 * @param bool $correct_only Only fully-correct entries.
 	 * @return int[]
 	 */
-	public static function eligible_ids( $day, $correct_only = false ) {
+	public static function eligible_ids( $day, $correct_only = false, $calendar = null ) {
 		global $wpdb;
 		$table = self::table_name();
 		$where = 'day = %d AND is_winner = 0';
 		$prep  = array( (int) $day );
 		if ( $correct_only ) {
 			$where .= ' AND total_questions > 0 AND correct_count = total_questions';
+		}
+		if ( null !== $calendar ) {
+			$where .= ' AND calendar = %s';
+			$prep[] = (string) $calendar;
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is a fixed literal; values bound via $prep.
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE {$where}", $prep ) );
@@ -437,14 +523,28 @@ class ADVK_Entries {
 	 *
 	 * @param int $day Day or 0 for all.
 	 */
-	public static function clear_winners( $day = 0 ) {
+	public static function clear_winners( $day = 0, $calendar = null ) {
 		global $wpdb;
 		$table = self::table_name();
-		if ( $day >= 1 && $day <= 24 ) {
-			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET is_winner = 0 WHERE day = %d", $day ) );
-		} else {
-			$wpdb->query( "UPDATE {$table} SET is_winner = 0" );
+		$day   = self::clamp_day( $day );
+
+		$clauses = array();
+		$prep    = array();
+		if ( $day >= 1 ) {
+			$clauses[] = 'day = %d';
+			$prep[]    = $day;
 		}
+		if ( null !== $calendar ) {
+			$clauses[] = 'calendar = %s';
+			$prep[]    = (string) $calendar;
+		}
+		if ( empty( $clauses ) ) {
+			$wpdb->query( "UPDATE {$table} SET is_winner = 0" );
+			return;
+		}
+		$where = implode( ' AND ', $clauses );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is a fixed literal; values bound via $prep.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET is_winner = 0 WHERE {$where}", $prep ) );
 	}
 
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter

@@ -20,6 +20,18 @@ class ADVK_Admin_Entries {
 	}
 
 	/**
+	 * The calendar currently selected in the admin (from the request), validated
+	 * against the registered calendars. '' = default calendar.
+	 *
+	 * @return string
+	 */
+	private function current_calendar() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- scoping filter only; each state-changing handler verifies its own nonce.
+		$raw = isset( $_REQUEST['cal'] ) ? wp_unslash( $_REQUEST['cal'] ) : '';
+		return ADVK_Data::normalize_calendar( $raw );
+	}
+
+	/**
 	 * Manually mark/unmark an entry as a winner, right from the entries list
 	 * (admin-post.php?action=advk_entry_toggle_winner). Redirects back to the
 	 * entries page keeping the current day filter and page.
@@ -50,6 +62,7 @@ class ADVK_Admin_Entries {
 		$url   = add_query_arg(
 			array(
 				'page'        => 'advk-entries',
+				'cal'         => $this->current_calendar(),
 				'advk_day'    => $day,
 				'paged'       => $paged,
 				'advk_notice' => $flag ? 'won' : 'unwon',
@@ -71,6 +84,7 @@ class ADVK_Admin_Entries {
 		check_admin_referer( 'advk_add_entry' );
 
 		$opts  = ADVK_Settings::get_options();
+		$cal   = $this->current_calendar();
 		$day   = isset( $_POST['advk_new_day'] ) ? (int) $_POST['advk_new_day'] : 0;
 		$first = sanitize_text_field( wp_unslash( $_POST['advk_new_first'] ?? '' ) );
 		$last  = sanitize_text_field( wp_unslash( $_POST['advk_new_last'] ?? '' ) );
@@ -82,9 +96,9 @@ class ADVK_Admin_Entries {
 			: 0;
 
 		$notice = 'added';
-		if ( $day < 1 || $day > ADVK_Data::door_count() || '' === $first || ! is_email( $email ) ) {
+		if ( $day < 1 || $day > ADVK_Data::door_count( $cal ) || '' === $first || ! is_email( $email ) ) {
 			$notice = 'add_error';
-		} elseif ( ! empty( $opts['prevent_duplicates'] ) && ADVK_Entries::email_exists_for_day( $email, $day ) ) {
+		} elseif ( ! empty( $opts['prevent_duplicates'] ) && ADVK_Entries::email_exists_for_day( $email, $day, $cal ) ) {
 			$notice = 'add_dupe';
 		}
 
@@ -92,9 +106,46 @@ class ADVK_Admin_Entries {
 			$losnr    = 'ADV-' . str_pad( (string) $day, 2, '0', STR_PAD_LEFT ) . '-' . wp_rand( 1000, 9999 );
 			$ref_code = ! empty( $opts['referral_enabled'] ) ? ADVK_Entries::generate_ref_code() : '';
 
+			// Pro: collect the extra form fields, sanitised per declared type.
+			$extra_defs = class_exists( 'ADVK_Shortcode' ) ? ADVK_Shortcode::extra_fields() : array();
+			$extra_vals = array();
+			if ( ! empty( $extra_defs ) ) {
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised per field type below; nonce verified above.
+				$raw = isset( $_POST['advk_extra'] ) ? (array) wp_unslash( $_POST['advk_extra'] ) : array();
+				foreach ( $extra_defs as $xkey => $xdef ) {
+					$val = isset( $raw[ $xkey ] ) ? $raw[ $xkey ] : '';
+					switch ( $xdef['type'] ) {
+						case 'checkbox':
+							$val = ( $val && 'false' !== $val && '0' !== $val ) ? '1' : '';
+							break;
+						case 'email':
+							$val = sanitize_email( (string) $val );
+							break;
+						case 'number':
+							$val = is_numeric( $val ) ? (string) ( $val + 0 ) : '';
+							break;
+						case 'textarea':
+							$val = sanitize_textarea_field( (string) $val );
+							break;
+						case 'select':
+							$val = (string) $val;
+							if ( ! empty( $xdef['options'] ) && ! in_array( $val, $xdef['options'], true ) ) {
+								$val = '';
+							}
+							break;
+						default:
+							$val = sanitize_text_field( (string) $val );
+					}
+					if ( '' !== $val ) {
+						$extra_vals[ $xkey ] = $val;
+					}
+				}
+			}
+
 			$id = ADVK_Entries::insert(
 				array(
 					'day'             => $day,
+					'calendar'        => $cal,
 					'first_name'      => $first,
 					'last_name'       => $last,
 					'email'           => $email,
@@ -108,6 +159,7 @@ class ADVK_Admin_Entries {
 					'referred_by'     => '',
 					'ip'              => '',
 					'consent_ref'     => __( 'Manuell im Admin angelegt', 'adventura-interactive-advent-calendar' ),
+					'extra_fields'    => ! empty( $extra_vals ) ? wp_json_encode( $extra_vals ) : '',
 				)
 			);
 
@@ -135,6 +187,7 @@ class ADVK_Admin_Entries {
 		$url = add_query_arg(
 			array(
 				'page'        => 'advk-entries',
+				'cal'         => $cal,
 				'advk_day'    => ( 'added' === $notice ) ? $day : 0,
 				'advk_notice' => $notice,
 			),
@@ -162,7 +215,7 @@ class ADVK_Admin_Entries {
 		$day   = isset( $_POST['advk_day'] ) ? (int) $_POST['advk_day'] : 0;
 		$paged = isset( $_POST['paged'] ) ? max( 1, (int) $_POST['paged'] ) : 1;
 		$url   = add_query_arg(
-			array( 'page' => 'advk-entries', 'advk_day' => $day, 'paged' => $paged ),
+			array( 'page' => 'advk-entries', 'cal' => $this->current_calendar(), 'advk_day' => $day, 'paged' => $paged ),
 			admin_url( 'admin.php' )
 		);
 		wp_safe_redirect( $url );
@@ -184,6 +237,7 @@ class ADVK_Admin_Entries {
 		$redirect = add_query_arg(
 			array(
 				'page'        => 'advk-entries',
+				'cal'         => $this->current_calendar(),
 				'advk_day'    => isset( $_GET['advk_day'] ) ? (int) $_GET['advk_day'] : 0,
 				'paged'       => isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1,
 				'advk_notice' => $deleted ? 'deleted' : 'delete_failed',
@@ -210,13 +264,13 @@ class ADVK_Admin_Entries {
 	 *
 	 * @return array
 	 */
-	private function quiz_map() {
+	private function quiz_map( $cal = '' ) {
 		static $map = null;
 		if ( null !== $map ) {
 			return $map;
 		}
 		$map = array();
-		foreach ( ADVK_Data::get_calendar() as $d ) {
+		foreach ( ADVK_Data::get_calendar( $cal ) as $d ) {
 			$map[ (int) $d['day'] ] = isset( $d['quiz'] ) ? (array) $d['quiz'] : array();
 		}
 		return $map;
@@ -228,13 +282,13 @@ class ADVK_Admin_Entries {
 	 *
 	 * @return array
 	 */
-	private function prizes_map() {
+	private function prizes_map( $cal = '' ) {
 		static $map = null;
 		if ( null !== $map ) {
 			return $map;
 		}
 		$map = array();
-		foreach ( ADVK_Data::get_calendar() as $d ) {
+		foreach ( ADVK_Data::get_calendar( $cal ) as $d ) {
 			$titles = array();
 			if ( ! empty( $d['prizes'] ) && is_array( $d['prizes'] ) ) {
 				foreach ( $d['prizes'] as $p ) {
@@ -255,37 +309,67 @@ class ADVK_Admin_Entries {
 		}
 
 		$opts = ADVK_Settings::get_options();
+		$cal        = $this->current_calendar();
+		$door_count = ADVK_Data::door_count( $cal );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter via bookmarkable GET link; page is capability-guarded above.
 		$day_filter = isset( $_GET['advk_day'] ) ? (int) $_GET['advk_day'] : 0;
+		if ( $day_filter < 1 || $day_filter > $door_count ) {
+			$day_filter = 0;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only search via GET; page is capability-guarded above.
+		$search = isset( $_GET['advk_s'] ) ? sanitize_text_field( wp_unslash( $_GET['advk_s'] ) ) : '';
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination via GET; page is capability-guarded above.
 		$paged    = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1;
 		$per_page = 25;
 		$offset   = ( $paged - 1 ) * $per_page;
 
-		$total   = ADVK_Entries::count( $day_filter );
+		$total   = ADVK_Entries::count( $day_filter, $cal, $search );
 		$entries = ADVK_Entries::query(
 			array(
 				'per_page' => $per_page,
 				'offset'   => $offset,
 				'day'      => $day_filter,
+				'calendar' => $cal,
+				'search'   => $search,
 			)
 		);
 		$total_pages = max( 1, (int) ceil( $total / $per_page ) );
-		$quiz_map    = $this->quiz_map();
-		$prizes_map  = $this->prizes_map();
+		$quiz_map    = $this->quiz_map( $cal );
+		$prizes_map  = $this->prizes_map( $cal );
+		$cal_stats   = ADVK_Entries::stats( $cal );
 
 		$export_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=advk_export&advk_day=' . $day_filter ),
+			add_query_arg(
+				array( 'cal' => $cal, 'advk_day' => $day_filter, 'advk_s' => $search ),
+				admin_url( 'admin-post.php?action=advk_export' )
+			),
 			'advk_export'
 		);
 		?>
 		<div class="wrap advk-wrap advk-wrap--wide">
-			<h1 class="wp-heading-inline"><?php esc_html_e( 'Teilnahmen', 'adventura-interactive-advent-calendar' ); ?></h1>
-			<a href="#advk-add-entry" class="page-title-action"><?php esc_html_e( 'Teilnehmer hinzufügen', 'adventura-interactive-advent-calendar' ); ?></a>
-			<a href="<?php echo esc_url( $export_url ); ?>" class="page-title-action"><?php esc_html_e( 'CSV-Export', 'adventura-interactive-advent-calendar' ); ?></a>
-			<hr class="wp-header-end" />
+			<div class="advk-ph">
+				<div>
+					<div class="advk-ph-eyebrow">
+						<?php
+						echo esc_html( sprintf(
+							/* translators: 1: total entries, 2: unique e-mails. */
+							__( '%1$s Teilnahmen · %2$s eindeutige E-Mails', 'adventura-interactive-advent-calendar' ),
+							number_format_i18n( (int) $cal_stats['total'] ),
+							number_format_i18n( (int) $cal_stats['unique_emails'] )
+						) );
+						?>
+					</div>
+					<h1><?php esc_html_e( 'Teilnahmen', 'adventura-interactive-advent-calendar' ); ?></h1>
+				</div>
+				<div class="advk-ph-actions">
+					<a class="button" href="<?php echo esc_url( $export_url ); ?>"><?php esc_html_e( 'CSV-Export', 'adventura-interactive-advent-calendar' ); ?></a>
+					<button type="button" class="button button-primary" id="advk-add-toggle"><?php esc_html_e( '+ Teilnehmer hinzufügen', 'adventura-interactive-advent-calendar' ); ?></button>
+				</div>
+			</div>
+
+			<?php ADVK_Data::render_calendar_switcher( $cal, 'advk-entries' ); ?>
 
 			<?php
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin notice flag set by our own post-redirect; page is capability-guarded above.
@@ -307,16 +391,17 @@ class ADVK_Admin_Entries {
 					<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Teilnehmer konnte nicht angelegt werden. Bitte Tag, Vorname und eine gültige E-Mail-Adresse angeben.', 'adventura-interactive-advent-calendar' ); ?></p></div>
 				<?php endif; ?>
 
-			<details id="advk-add-entry" style="margin:12px 0;background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:0 14px;" <?php echo in_array( $notice, array( 'add_error', 'add_dupe' ), true ) ? 'open' : ''; ?>>
-				<summary style="cursor:pointer;padding:12px 0;font-weight:600;"><?php esc_html_e( 'Teilnehmer manuell anlegen', 'adventura-interactive-advent-calendar' ); ?></summary>
+			<details id="advk-add-entry" class="advk-panel advk-addpanel" style="margin:12px 0;padding:0 18px;" <?php echo in_array( $notice, array( 'add_error', 'add_dupe' ), true ) ? 'open' : ''; ?>>
+				<summary style="cursor:pointer;padding:16px 0;font-weight:700;font-family:var(--advk-font-display);letter-spacing:-0.02em;"><?php esc_html_e( 'Teilnehmer manuell anlegen', 'adventura-interactive-advent-calendar' ); ?></summary>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="padding:4px 0 14px;">
 					<?php wp_nonce_field( 'advk_add_entry' ); ?>
 					<input type="hidden" name="action" value="advk_add_entry" />
+					<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
 					<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><label for="advk_new_day"><?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?> <span style="color:#b32d2e">*</span></label></th>
 							<td><select id="advk_new_day" name="advk_new_day" required>
-								<?php for ( $i = 1; $i <= ADVK_Data::door_count(); $i++ ) : ?>
+								<?php for ( $i = 1; $i <= $door_count; $i++ ) : ?>
 									<?php /* translators: %d: door day number. */ ?>
 									<option value="<?php echo esc_attr( $i ); ?>" <?php selected( $day_filter > 0 ? $day_filter : 1, $i ); ?>><?php echo esc_html( sprintf( __( 'Tag %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
 								<?php endfor; ?>
@@ -339,6 +424,39 @@ class ADVK_Admin_Entries {
 							<td><input type="number" id="advk_new_donation" name="advk_new_donation" step="0.01" min="0" class="small-text" />
 								<p class="description"><?php esc_html_e( 'Optional. Wird wie eine erfasste Spende behandelt (Zusatzlos bzw. Direktgewinn ab Schwellenwert).', 'adventura-interactive-advent-calendar' ); ?></p></td>
 						</tr>
+						<?php
+						// Pro: extra participation-form fields (advk_extra_fields) become
+						// fillable here too, so manual entries carry the same data.
+						$extra_defs = class_exists( 'ADVK_Shortcode' ) ? ADVK_Shortcode::extra_fields() : array();
+						foreach ( $extra_defs as $xkey => $xdef ) :
+							$xtype  = isset( $xdef['type'] ) ? $xdef['type'] : 'text';
+							$xlabel = isset( $xdef['label'] ) ? $xdef['label'] : $xkey;
+							$xreq   = ! empty( $xdef['required'] );
+							$xid    = 'advk_extra_' . sanitize_key( $xkey );
+							$xname  = 'advk_extra[' . $xkey . ']';
+							?>
+							<tr>
+								<th scope="row"><label for="<?php echo esc_attr( $xid ); ?>"><?php echo esc_html( $xlabel ); ?><?php if ( $xreq ) : ?> <span style="color:#b32d2e">*</span><?php endif; ?></label></th>
+								<td>
+									<?php if ( 'textarea' === $xtype ) : ?>
+										<textarea id="<?php echo esc_attr( $xid ); ?>" name="<?php echo esc_attr( $xname ); ?>" class="regular-text" rows="3"></textarea>
+									<?php elseif ( 'select' === $xtype ) : ?>
+										<select id="<?php echo esc_attr( $xid ); ?>" name="<?php echo esc_attr( $xname ); ?>">
+											<option value="">—</option>
+											<?php foreach ( (array) ( $xdef['options'] ?? array() ) as $opt ) : ?>
+												<option value="<?php echo esc_attr( $opt ); ?>"><?php echo esc_html( $opt ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									<?php elseif ( 'checkbox' === $xtype ) : ?>
+										<label><input type="checkbox" id="<?php echo esc_attr( $xid ); ?>" name="<?php echo esc_attr( $xname ); ?>" value="1" /> <?php esc_html_e( 'Ja', 'adventura-interactive-advent-calendar' ); ?></label>
+									<?php else :
+										$xinput = in_array( $xtype, array( 'email', 'number', 'tel' ), true ) ? $xtype : 'text';
+										?>
+										<input type="<?php echo esc_attr( $xinput ); ?>" id="<?php echo esc_attr( $xid ); ?>" name="<?php echo esc_attr( $xname ); ?>" class="regular-text" />
+									<?php endif; ?>
+								</td>
+							</tr>
+						<?php endforeach; ?>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Optionen', 'adventura-interactive-advent-calendar' ); ?></th>
 							<td>
@@ -351,175 +469,208 @@ class ADVK_Admin_Entries {
 				</form>
 			</details>
 
-			<form method="get" style="margin:12px 0;">
+			<form method="get" class="advk-filterbar">
 				<input type="hidden" name="page" value="advk-entries" />
-				<label for="advk_day_filter"><?php esc_html_e( 'Türchen filtern:', 'adventura-interactive-advent-calendar' ); ?></label>
-				<select id="advk_day_filter" name="advk_day">
-					<option value="0"><?php esc_html_e( 'Alle', 'adventura-interactive-advent-calendar' ); ?></option>
-					<?php for ( $i = 1; $i <= ADVK_Data::door_count(); $i++ ) : ?>
-						<?php /* translators: %d: door day number (1–24). */ ?>
-						<option value="<?php echo esc_attr( $i ); ?>" <?php selected( $day_filter, $i ); ?>><?php echo esc_html( sprintf( __( 'Tag %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
+				<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+				<input type="search" name="advk_s" value="<?php echo esc_attr( $search ); ?>" class="advk-search" placeholder="<?php esc_attr_e( 'Name, E-Mail oder Los-Nr. suchen', 'adventura-interactive-advent-calendar' ); ?>" />
+				<select name="advk_day" onchange="this.form.submit()">
+					<option value="0"><?php esc_html_e( 'Alle Türchen', 'adventura-interactive-advent-calendar' ); ?></option>
+					<?php for ( $i = 1; $i <= $door_count; $i++ ) : ?>
+						<?php /* translators: %d: door day number. */ ?>
+						<option value="<?php echo esc_attr( $i ); ?>" <?php selected( $day_filter, $i ); ?>><?php echo esc_html( sprintf( __( 'Türchen %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
 					<?php endfor; ?>
 				</select>
-				<?php submit_button( __( 'Filtern', 'adventura-interactive-advent-calendar' ), 'secondary', '', false ); ?>
-				<?php /* translators: %d: total number of submissions. */ ?>
-				<span style="margin-left:10px;color:#646970;"><?php echo esc_html( sprintf( __( '%d Einsendungen', 'adventura-interactive-advent-calendar' ), $total ) ); ?></span>
 			</form>
 
-			<table class="wp-list-table widefat fixed striped">
-				<thead>
-					<tr>
-						<th><?php esc_html_e( 'Datum', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Tag', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Name', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'E-Mail', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Quiz-Ergebnis', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Antworten', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Social', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Empfehlung', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Los-Nr.', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Gewinner', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Spende (€)', 'adventura-interactive-advent-calendar' ); ?></th>
-						<th><?php esc_html_e( 'Aktion', 'adventura-interactive-advent-calendar' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
+			<div class="advk-ptable">
+				<div class="advk-phead">
+					<span><?php esc_html_e( 'Teilnehmer', 'adventura-interactive-advent-calendar' ); ?></span>
+					<span><?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?></span>
+					<span><?php esc_html_e( 'Quiz', 'adventura-interactive-advent-calendar' ); ?></span>
+					<span><?php esc_html_e( 'Quelle', 'adventura-interactive-advent-calendar' ); ?></span>
+					<span><?php esc_html_e( 'Los-Nr.', 'adventura-interactive-advent-calendar' ); ?></span>
+					<span class="advk-col-right"><?php esc_html_e( 'Status', 'adventura-interactive-advent-calendar' ); ?></span>
+				</div>
+
 				<?php if ( empty( $entries ) ) : ?>
-					<tr><td colspan="12"><?php esc_html_e( 'Noch keine Teilnahmen.', 'adventura-interactive-advent-calendar' ); ?></td></tr>
+					<div class="advk-prow-empty"><?php esc_html_e( 'Keine Teilnahmen gefunden.', 'adventura-interactive-advent-calendar' ); ?></div>
 				<?php else : ?>
 					<?php foreach ( $entries as $e ) : ?>
 						<?php
-						$answers = json_decode( (string) $e->answers, true );
-						$answers = is_array( $answers ) ? $answers : array();
-						$social  = json_decode( (string) $e->social, true );
-						$social  = is_array( $social ) ? $social : array();
-						$quiz    = isset( $quiz_map[ (int) $e->day ] ) ? $quiz_map[ (int) $e->day ] : array();
+						$answers    = json_decode( (string) $e->answers, true );
+						$answers    = is_array( $answers ) ? $answers : array();
+						$social     = json_decode( (string) $e->social, true );
+						$social     = is_array( $social ) ? $social : array();
+						$quiz       = isset( $quiz_map[ (int) $e->day ] ) ? $quiz_map[ (int) $e->day ] : array();
+						$is_full    = ( (int) $e->correct_count === (int) $e->total_questions && (int) $e->total_questions > 0 );
+						$fullname   = trim( $e->first_name . ' ' . $e->last_name );
+						$initials   = strtoupper( mb_substr( (string) $e->first_name, 0, 1 ) . mb_substr( (string) $e->last_name, 0, 1 ) );
+						$ref_by     = isset( $e->referred_by ) ? (string) $e->referred_by : '';
+						$my_code    = isset( $e->ref_code ) ? (string) $e->ref_code : '';
+						$ref_name   = '' !== $ref_by ? ADVK_Entries::name_for_ref_code( $ref_by ) : '';
+						$quelle     = '' !== $ref_by ? __( 'Empfehlung', 'adventura-interactive-advent-calendar' ) : __( 'Direkt', 'adventura-interactive-advent-calendar' );
+						$day_prizes = isset( $prizes_map[ (int) $e->day ] ) ? $prizes_map[ (int) $e->day ] : array();
+						$assigned   = class_exists( 'ADVK_Winners' ) ? ADVK_Winners::prize_for_winner( (int) $e->day, (int) $e->id ) : '';
+						$donation   = ADVK_Entries::donation_for( (int) $e->id );
+						$direct_min = (int) $opts['donation_direct_min'];
+						$did        = 'advk-detail-' . (int) $e->id;
 						?>
-						<tr>
-							<td><?php echo esc_html( mysql2date( 'd.m.Y H:i', $e->created_at ) ); ?></td>
-							<td><?php echo (int) $e->day; ?></td>
-							<td><?php echo esc_html( trim( $e->first_name . ' ' . $e->last_name ) ); ?></td>
-							<td><a href="mailto:<?php echo esc_attr( $e->email ); ?>"><?php echo esc_html( $e->email ); ?></a></td>
-							<td>
-								<?php $is_full = ( (int) $e->correct_count === (int) $e->total_questions && (int) $e->total_questions > 0 ); ?>
-								<strong style="<?php echo esc_attr( $is_full ? 'color:#1a7f37' : '' ); ?>">
-									<?php echo (int) $e->correct_count; ?>/<?php echo (int) $e->total_questions; ?>
-								</strong>
-							</td>
-							<?php // render_answers() returns markup whose dynamic parts are already escaped. ?>
-							<td><?php echo $this->render_answers( $quiz, $answers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
-							<td><?php echo esc_html( $social ? implode( ', ', $social ) : '—' ); ?></td>
-							<td>
-								<?php
-								$ref_by  = isset( $e->referred_by ) ? (string) $e->referred_by : '';
-								$my_code = isset( $e->ref_code ) ? (string) $e->ref_code : '';
-								if ( '' !== $ref_by ) :
-									$ref_name = ADVK_Entries::name_for_ref_code( $ref_by );
-									?>
-									<span class="advk-badge" style="background:#e7f0ff;color:#1e40af;" title="<?php echo esc_attr( $ref_by ); ?>">
-										<?php
-										/* translators: %s: name (or code) of the referrer. */
-										echo esc_html( sprintf( __( 'über %s', 'adventura-interactive-advent-calendar' ), '' !== $ref_name ? $ref_name : $ref_by ) );
-										?>
-									</span>
-								<?php endif; ?>
-								<?php if ( '' !== $my_code ) : ?>
-									<div style="font-size:11px;color:#666;margin-top:<?php echo '' !== $ref_by ? '4px' : '0'; ?>;">
-										<code><?php echo esc_html( $my_code ); ?></code>
-										<?php
-										$inv = ADVK_Entries::referral_count( $my_code );
-										/* translators: %d: number of people this participant referred. */
-										echo ' · ' . esc_html( sprintf( _n( '%d Einladung', '%d Einladungen', $inv, 'adventura-interactive-advent-calendar' ), $inv ) );
-										?>
-									</div>
-								<?php endif; ?>
-								<?php if ( '' === $ref_by && '' === $my_code ) : ?>
-									<span style="color:#9aa0a6;">—</span>
-								<?php endif; ?>
-							</td>
-							<td><code><?php echo esc_html( $e->losnr ); ?></code></td>
-							<td>
+						<div class="advk-prow" data-detail="<?php echo esc_attr( $did ); ?>" role="button" tabindex="0" aria-expanded="false">
+							<div class="advk-pteiln">
+								<span class="advk-avatar"><?php echo esc_html( $initials ); ?></span>
+								<div class="advk-pteiln-txt">
+									<b><?php echo esc_html( '' !== $fullname ? $fullname : '—' ); ?></b>
+									<span><?php echo esc_html( $e->email ); ?> · <?php echo esc_html( mysql2date( 'd.m. H:i', $e->created_at ) ); ?></span>
+								</div>
+							</div>
+							<div class="advk-ptag"><?php echo (int) $e->day; ?></div>
+							<div>
+								<span class="advk-pill <?php echo $is_full ? 'is-ok' : 'is-plan'; ?>">
+									<?php echo (int) $e->correct_count; ?>/<?php echo (int) $e->total_questions; ?> <?php esc_html_e( 'richtig', 'adventura-interactive-advent-calendar' ); ?>
+								</span>
+							</div>
+							<div class="advk-pquelle" title="<?php echo esc_attr( '' !== $ref_name ? $ref_name : $ref_by ); ?>"><?php echo esc_html( $quelle ); ?></div>
+							<div class="advk-plos"><code><?php echo esc_html( $e->losnr ); ?></code></div>
+							<div class="advk-pstatus">
 								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0;">
 									<?php wp_nonce_field( 'advk_entry_toggle_winner_' . (int) $e->id ); ?>
 									<input type="hidden" name="action" value="advk_entry_toggle_winner" />
+									<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
 									<input type="hidden" name="entry" value="<?php echo (int) $e->id; ?>" />
 									<input type="hidden" name="advk_day" value="<?php echo (int) $day_filter; ?>" />
 									<input type="hidden" name="paged" value="<?php echo (int) $paged; ?>" />
 									<input type="hidden" name="entry_day" value="<?php echo (int) $e->day; ?>" />
-									<?php $day_prizes = isset( $prizes_map[ (int) $e->day ] ) ? $prizes_map[ (int) $e->day ] : array(); ?>
 									<?php if ( (int) $e->is_winner === 1 ) : ?>
-										<span class="advk-badge is-winner"><?php esc_html_e( 'Gewinner', 'adventura-interactive-advent-calendar' ); ?></span>
-										<?php $assigned = ADVK_Winners::prize_for_winner( (int) $e->day, (int) $e->id ); ?>
-										<?php if ( '' !== $assigned ) : ?>
-											<div style="font-size:11px;color:#1a7f37;margin-top:2px;"><?php echo esc_html( $assigned ); ?></div>
-										<?php endif; ?>
+										<span class="advk-pill is-ac"><?php esc_html_e( 'Gewinner', 'adventura-interactive-advent-calendar' ); ?></span>
+										<?php if ( '' !== $assigned ) : ?><span class="advk-pstatus-prize"><?php echo esc_html( $assigned ); ?></span><?php endif; ?>
 										<input type="hidden" name="flag" value="0" />
-										<div style="margin-top:4px;"><button type="submit" class="button-link" style="color:#b32d2e;"><?php esc_html_e( 'entfernen', 'adventura-interactive-advent-calendar' ); ?></button></div>
+										<button type="submit" class="advk-linkbtn"><?php esc_html_e( 'entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
 									<?php else : ?>
 										<input type="hidden" name="flag" value="1" />
 										<?php if ( ! empty( $day_prizes ) ) : ?>
-											<select name="prize" style="max-width:140px;margin-bottom:4px;">
-												<option value="">— <?php esc_html_e( 'Preis (optional)', 'adventura-interactive-advent-calendar' ); ?> —</option>
+											<select name="prize" class="advk-pstatus-select">
+												<option value=""><?php esc_html_e( 'Preis …', 'adventura-interactive-advent-calendar' ); ?></option>
 												<?php foreach ( $day_prizes as $pt ) : ?>
 													<option value="<?php echo esc_attr( $pt ); ?>"><?php echo esc_html( $pt ); ?></option>
 												<?php endforeach; ?>
-											</select><br />
+											</select>
 										<?php endif; ?>
 										<button type="submit" class="button button-small"><?php esc_html_e( 'Als Gewinner', 'adventura-interactive-advent-calendar' ); ?></button>
 									<?php endif; ?>
 								</form>
-							</td>
-							<td>
-								<?php
-								$donation   = ADVK_Entries::donation_for( (int) $e->id );
-								$direct_min = (int) $opts['donation_direct_min'];
-								?>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:4px;align-items:center;margin:0;">
-									<?php wp_nonce_field( 'advk_save_donation_' . (int) $e->id ); ?>
-									<input type="hidden" name="action" value="advk_save_donation" />
-									<input type="hidden" name="entry" value="<?php echo (int) $e->id; ?>" />
-									<input type="hidden" name="advk_day" value="<?php echo (int) $day_filter; ?>" />
-									<input type="hidden" name="paged" value="<?php echo (int) $paged; ?>" />
-									<input type="number" name="amount" step="0.01" min="0" value="<?php echo $donation > 0 ? esc_attr( $donation ) : ''; ?>" style="width:74px;" />
-									<button type="submit" class="button button-small">✓</button>
-								</form>
-								<?php if ( $donation > 0 ) : ?>
-									<div style="margin-top:4px;">
-										<?php if ( $direct_min > 0 && $donation >= $direct_min ) : ?>
-											<span class="advk-badge is-winner"><?php esc_html_e( 'Direktgewinn', 'adventura-interactive-advent-calendar' ); ?></span>
-										<?php else : ?>
-											<span style="font-size:11px;color:#1a7f37;"><?php esc_html_e( '+ Zusatzlos', 'adventura-interactive-advent-calendar' ); ?></span>
+							</div>
+						</div>
+
+						<div class="advk-pdetail" id="<?php echo esc_attr( $did ); ?>" hidden>
+							<div class="advk-pdetail-grid">
+								<div class="advk-pd-block">
+									<span class="advk-pd-l"><?php esc_html_e( 'Weitere Felder', 'adventura-interactive-advent-calendar' ); ?></span>
+									<div><?php echo $this->extra_summary_html( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped, stacked markup built in the method. ?></div>
+								</div>
+								<div class="advk-pd-block">
+									<span class="advk-pd-l"><?php esc_html_e( 'Antworten', 'adventura-interactive-advent-calendar' ); ?></span>
+									<?php // render_answers() returns markup whose dynamic parts are already escaped. ?>
+									<div><?php echo $this->render_answers( $quiz, $answers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+								</div>
+								<div class="advk-pd-block">
+									<span class="advk-pd-l"><?php esc_html_e( 'Social', 'adventura-interactive-advent-calendar' ); ?></span>
+									<div><?php echo esc_html( $social ? implode( ', ', $social ) : '—' ); ?></div>
+								</div>
+								<div class="advk-pd-block">
+									<span class="advk-pd-l"><?php esc_html_e( 'Empfehlung', 'adventura-interactive-advent-calendar' ); ?></span>
+									<div>
+										<?php if ( '' !== $ref_by ) : ?>
+											<?php /* translators: %s: referrer name or code. */ ?>
+											<?php echo esc_html( sprintf( __( 'über %s', 'adventura-interactive-advent-calendar' ), '' !== $ref_name ? $ref_name : $ref_by ) ); ?><br />
+										<?php endif; ?>
+										<?php if ( '' !== $my_code ) : ?>
+											<code><?php echo esc_html( $my_code ); ?></code>
+											<?php $inv = ADVK_Entries::referral_count( $my_code ); ?>
+											<?php /* translators: %d: number of invites. */ ?>
+											· <?php echo esc_html( sprintf( _n( '%d Einladung', '%d Einladungen', $inv, 'adventura-interactive-advent-calendar' ), $inv ) ); ?>
+										<?php elseif ( '' === $ref_by ) : ?>
+											—
 										<?php endif; ?>
 									</div>
-								<?php endif; ?>
-							</td>
-							<td>
-								<?php
-								$delete_url = wp_nonce_url(
-									add_query_arg(
-										array(
-											'action'   => 'advk_delete_entry',
-											'entry'    => (int) $e->id,
-											'advk_day' => $day_filter,
-											'paged'    => $paged,
+								</div>
+								<div class="advk-pd-block">
+									<span class="advk-pd-l"><?php esc_html_e( 'Spende (€)', 'adventura-interactive-advent-calendar' ); ?></span>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advk-pd-donate">
+										<?php wp_nonce_field( 'advk_save_donation_' . (int) $e->id ); ?>
+										<input type="hidden" name="action" value="advk_save_donation" />
+										<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+										<input type="hidden" name="entry" value="<?php echo (int) $e->id; ?>" />
+										<input type="hidden" name="advk_day" value="<?php echo (int) $day_filter; ?>" />
+										<input type="hidden" name="paged" value="<?php echo (int) $paged; ?>" />
+										<input type="number" name="amount" step="0.01" min="0" value="<?php echo $donation > 0 ? esc_attr( $donation ) : ''; ?>" style="width:84px;" />
+										<button type="submit" class="button button-small">✓</button>
+										<?php if ( $donation > 0 ) : ?>
+											<?php if ( $direct_min > 0 && $donation >= $direct_min ) : ?>
+												<span class="advk-pill is-ac"><?php esc_html_e( 'Direktgewinn', 'adventura-interactive-advent-calendar' ); ?></span>
+											<?php else : ?>
+												<span class="advk-pill is-ok"><?php esc_html_e( '+ Zusatzlos', 'adventura-interactive-advent-calendar' ); ?></span>
+											<?php endif; ?>
+										<?php endif; ?>
+									</form>
+								</div>
+								<div class="advk-pd-block advk-pd-danger">
+									<span class="advk-pd-l"><?php esc_html_e( 'Aktion', 'adventura-interactive-advent-calendar' ); ?></span>
+									<?php
+									$delete_url = wp_nonce_url(
+										add_query_arg(
+											array( 'action' => 'advk_delete_entry', 'entry' => (int) $e->id, 'advk_day' => $day_filter, 'paged' => $paged, 'cal' => $cal ),
+											admin_url( 'admin-post.php' )
 										),
-										admin_url( 'admin-post.php' )
-									),
-									'advk_delete_entry_' . (int) $e->id
-								);
-								?>
-								<a href="<?php echo esc_url( $delete_url ); ?>"
-									class="advk-delete-entry"
-									style="color:#b32d2e;"
-									onclick="return confirm('<?php echo esc_js( __( 'Diese Teilnahme wirklich löschen? Das kann nicht rückgängig gemacht werden.', 'adventura-interactive-advent-calendar' ) ); ?>');">
-									<?php esc_html_e( 'Löschen', 'adventura-interactive-advent-calendar' ); ?>
-								</a>
-							</td>
-						</tr>
+										'advk_delete_entry_' . (int) $e->id
+									);
+									?>
+									<a href="<?php echo esc_url( $delete_url ); ?>" class="advk-del-link" onclick="return confirm('<?php echo esc_js( __( 'Diese Teilnahme wirklich löschen? Das kann nicht rückgängig gemacht werden.', 'adventura-interactive-advent-calendar' ) ); ?>');"><?php esc_html_e( 'Löschen', 'adventura-interactive-advent-calendar' ); ?></a>
+								</div>
+							</div>
+						</div>
 					<?php endforeach; ?>
+					<div class="advk-prows-foot">
+						<?php
+						echo esc_html( sprintf(
+							/* translators: 1: shown rows, 2: total entries. */
+							__( '%1$s von %2$s Einträgen · neueste zuerst', 'adventura-interactive-advent-calendar' ),
+							number_format_i18n( count( $entries ) ),
+							number_format_i18n( (int) $cal_stats['total'] )
+						) );
+						?>
+					</div>
 				<?php endif; ?>
-				</tbody>
-			</table>
+			</div>
+
+			<script>
+			( function () {
+				var t = document.getElementById( 'advk-add-toggle' );
+				var d = document.getElementById( 'advk-add-entry' );
+				if ( t && d ) { t.addEventListener( 'click', function () { d.open = ! d.open; if ( d.open ) { d.scrollIntoView( { behavior: 'smooth', block: 'nearest' } ); } } ); }
+				// Click a row (except on its form controls) to expand its details.
+				function toggleRow( row ) {
+					var el = document.getElementById( row.getAttribute( 'data-detail' ) );
+					if ( ! el ) { return; }
+					var open = el.hasAttribute( 'hidden' );
+					if ( open ) { el.removeAttribute( 'hidden' ); } else { el.setAttribute( 'hidden', '' ); }
+					row.classList.toggle( 'is-open', open );
+					row.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+				}
+				document.querySelectorAll( '.advk-prow[data-detail]' ).forEach( function ( row ) {
+					row.addEventListener( 'click', function ( ev ) {
+						if ( ev.target.closest( 'form, a, button, select, input, textarea, label' ) ) { return; }
+						toggleRow( row );
+					} );
+					row.addEventListener( 'keydown', function ( ev ) {
+						if ( ev.key === 'Enter' || ev.key === ' ' ) {
+							if ( ev.target.closest( 'form, a, button, select, input, textarea, label' ) ) { return; }
+							ev.preventDefault();
+							toggleRow( row );
+						}
+					} );
+				} );
+			} )();
+			</script>
 
 			<?php if ( $total_pages > 1 ) : ?>
 				<div class="tablenav bottom">
@@ -543,6 +694,51 @@ class ADVK_Admin_Entries {
 			<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Compact summary of an entry's extra (Pro) form fields: "Label: value; …".
+	 *
+	 * @param object $e Entry row.
+	 * @return string
+	 */
+	private function extra_summary( $e ) {
+		$raw = isset( $e->extra_fields ) ? json_decode( (string) $e->extra_fields, true ) : array();
+		if ( ! is_array( $raw ) || empty( $raw ) ) {
+			return '—';
+		}
+		$defs  = class_exists( 'ADVK_Shortcode' ) ? ADVK_Shortcode::extra_fields() : array();
+		$parts = array();
+		foreach ( $raw as $k => $v ) {
+			$label = isset( $defs[ $k ]['label'] ) ? $defs[ $k ]['label'] : $k;
+			if ( '1' === (string) $v ) { $v = __( 'ja', 'adventura-interactive-advent-calendar' ); }
+			if ( '' === (string) $v ) { continue; }
+			$parts[] = $label . ': ' . $v;
+		}
+		return empty( $parts ) ? '—' : implode( '; ', $parts );
+	}
+
+	/**
+	 * Stacked, escaped HTML version of the extra fields for the detail panel
+	 * (one "Label / value" per line) — nicer than the inline "Label: value; …".
+	 *
+	 * @param object $e Entry row.
+	 * @return string Safe HTML.
+	 */
+	private function extra_summary_html( $e ) {
+		$raw = isset( $e->extra_fields ) ? json_decode( (string) $e->extra_fields, true ) : array();
+		if ( ! is_array( $raw ) || empty( $raw ) ) {
+			return '—';
+		}
+		$defs  = class_exists( 'ADVK_Shortcode' ) ? ADVK_Shortcode::extra_fields() : array();
+		$lines = array();
+		foreach ( $raw as $k => $v ) {
+			$label = isset( $defs[ $k ]['label'] ) ? $defs[ $k ]['label'] : $k;
+			if ( '1' === (string) $v ) { $v = __( 'ja', 'adventura-interactive-advent-calendar' ); }
+			if ( '' === (string) $v ) { continue; }
+			$lines[] = '<div class="advk-xf"><span class="advk-xf-l">' . esc_html( $label ) . '</span><span class="advk-xf-v">' . esc_html( $v ) . '</span></div>';
+		}
+		return empty( $lines ) ? '—' : '<div class="advk-xflist">' . implode( '', $lines ) . '</div>';
 	}
 
 	/**
@@ -600,18 +796,20 @@ class ADVK_Admin_Entries {
 		}
 		check_admin_referer( 'advk_export' );
 
+		$cal        = $this->current_calendar();
 		$day_filter = isset( $_GET['advk_day'] ) ? (int) $_GET['advk_day'] : 0;
-		$quiz_map   = $this->quiz_map();
+		$quiz_map   = $this->quiz_map( $cal );
 
 		$entries = ADVK_Entries::query(
 			array(
 				'per_page' => 100000,
 				'offset'   => 0,
 				'day'      => $day_filter,
+				'calendar' => $cal,
 			)
 		);
 
-		$filename = 'adventura-teilnahmen' . ( $day_filter ? '-tag-' . $day_filter : '' ) . '-' . wp_date( 'Y-m-d' ) . '.csv';
+		$filename = 'adventura-teilnahmen' . ( '' !== $cal ? '-' . $cal : '' ) . ( $day_filter ? '-tag-' . $day_filter : '' ) . '-' . wp_date( 'Y-m-d' ) . '.csv';
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
@@ -621,7 +819,7 @@ class ADVK_Admin_Entries {
 		// UTF-8 BOM so Excel reads umlauts correctly.
 		$csv  = chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF );
 		$csv .= $this->csv_row(
-			array( 'Datum', 'Tag', 'Vorname', 'Nachname', 'E-Mail', 'Einwilligung', 'IP', 'Einwilligung Version', 'Spende (€)', 'Geworben von', 'Eigener Ref-Code', 'Einladungen', 'Los-Nr.', 'Richtig', 'Fragen gesamt', 'Gewinner', 'Antworten', 'Social' )
+			array( 'Datum', 'Tag', 'Vorname', 'Nachname', 'E-Mail', 'Weitere Felder', 'Einwilligung', 'IP', 'Einwilligung Version', 'Spende (€)', 'Geworben von', 'Eigener Ref-Code', 'Einladungen', 'Los-Nr.', 'Richtig', 'Fragen gesamt', 'Gewinner', 'Antworten', 'Social' )
 		);
 
 		foreach ( $entries as $e ) {
@@ -650,6 +848,7 @@ class ADVK_Admin_Entries {
 					$e->first_name,
 					$e->last_name,
 					$e->email,
+					$this->extra_summary( $e ),
 					$e->consent ? 'ja' : 'nein',
 					isset( $e->ip ) ? (string) $e->ip : '',
 					isset( $e->consent_ref ) ? (string) $e->consent_ref : '',

@@ -52,17 +52,26 @@ class ADVK_Winners {
 		}
 		check_admin_referer( 'advk_notify_winners' );
 
-		$day  = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
-		$opts = ADVK_Settings::get_options();
+		$day   = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
+		$entry = isset( $_POST['entry'] ) ? (int) $_POST['entry'] : 0;
+		$cal   = $this->current_calendar();
+		$opts  = ADVK_Settings::get_options();
 
-		$winners = ADVK_Entries::query(
-			array(
-				'per_page'     => 100000,
-				'offset'       => 0,
-				'day'          => ( $day >= 1 && $day <= ADVK_Data::door_count() ) ? $day : 0,
-				'winners_only' => true,
-			)
-		);
+		if ( $entry > 0 ) {
+			// Notify a single winner.
+			$one     = ADVK_Entries::get( $entry );
+			$winners = ( $one && (int) $one->is_winner === 1 ) ? array( $one ) : array();
+		} else {
+			$winners = ADVK_Entries::query(
+				array(
+					'per_page'     => 100000,
+					'offset'       => 0,
+					'day'          => ( $day >= 1 && $day <= ADVK_Data::door_count( $cal ) ) ? $day : 0,
+					'calendar'     => $cal,
+					'winners_only' => true,
+				)
+			);
+		}
 
 		$sitename    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject_tpl = (string) $opts['winner_email_subject'];
@@ -80,7 +89,7 @@ class ADVK_Winners {
 				'{first}'    => $w->first_name,
 				'{last}'     => $w->last_name,
 				'{day}'      => (int) $w->day,
-				'{prize}'    => '' !== $prize ? $prize : $this->prize_titles_for_day( (int) $w->day ),
+				'{prize}'    => '' !== $prize ? $prize : $this->prize_titles_for_day( (int) $w->day, $cal ),
 				'{losnr}'    => $w->losnr,
 				'{sitename}' => $sitename,
 			);
@@ -100,7 +109,8 @@ class ADVK_Winners {
 				/* translators: %d: number of winner e-mails sent. */
 				_n( '%d Gewinner benachrichtigt.', '%d Gewinner benachrichtigt.', $sent, 'adventura-interactive-advent-calendar' ),
 				$sent
-			)
+			),
+			$cal
 		);
 	}
 
@@ -111,8 +121,8 @@ class ADVK_Winners {
 	 * @param int $day Door day.
 	 * @return string
 	 */
-	private function prize_titles_for_day( $day ) {
-		$door = $this->door_by_day( $day );
+	private function prize_titles_for_day( $day, $cal = '' ) {
+		$door = $this->door_by_day( $day, $cal );
 		if ( ! $door || empty( $door['prizes'] ) ) {
 			return '';
 		}
@@ -137,8 +147,24 @@ class ADVK_Winners {
 		);
 	}
 
-	private function redirect_back( $notice = '' ) {
-		$url = admin_url( 'admin.php?page=advk-winners' );
+	/**
+	 * The calendar currently selected in the admin (from the request), validated
+	 * against the registered calendars. '' = default calendar.
+	 *
+	 * @return string
+	 */
+	private function current_calendar() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- scoping filter only; each state-changing handler verifies its own nonce.
+		$raw = isset( $_REQUEST['cal'] ) ? wp_unslash( $_REQUEST['cal'] ) : '';
+		return ADVK_Data::normalize_calendar( $raw );
+	}
+
+	private function redirect_back( $notice = '', $cal = '' ) {
+		$args = array( 'page' => 'advk-winners' );
+		if ( '' !== (string) $cal ) {
+			$args['cal'] = (string) $cal;
+		}
+		$url = add_query_arg( $args, admin_url( 'admin.php' ) );
 		if ( $notice ) {
 			$url = add_query_arg( 'advk_notice', rawurlencode( $notice ), $url );
 		}
@@ -154,12 +180,13 @@ class ADVK_Winners {
 
 		$day          = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
 		$correct_only = ! empty( $_POST['correct_only'] );
+		$cal          = $this->current_calendar();
 
-		if ( $day < 1 || $day > ADVK_Data::door_count() ) {
-			$this->redirect_back( __( 'Bitte ein Türchen wählen.', 'adventura-interactive-advent-calendar' ) );
+		if ( $day < 1 || $day > ADVK_Data::door_count( $cal ) ) {
+			$this->redirect_back( __( 'Bitte ein Türchen wählen.', 'adventura-interactive-advent-calendar' ), $cal );
 		}
 
-		$door         = $this->door_by_day( $day );
+		$door         = $this->door_by_day( $day, $cal );
 		$prizes       = ( $door && isset( $door['prizes'] ) && is_array( $door['prizes'] ) ) ? $door['prizes'] : array();
 		$winner_count = ( $door && isset( $door['winnerCount'] ) ) ? (int) $door['winnerCount'] : 1;
 		if ( $winner_count < 1 ) {
@@ -170,11 +197,11 @@ class ADVK_Winners {
 		$direct_min   = (int) $opts['donation_direct_min'];
 		$direct_prize = (string) $opts['donation_direct_prize'];
 
-		$eligible  = ADVK_Entries::eligible_ids( $day, $correct_only );
+		$eligible  = ADVK_Entries::eligible_ids( $day, $correct_only, $cal );
 		$donations = ADVK_Entries::get_donations();
 		if ( empty( $eligible ) ) {
 			/* translators: %d: door day number (1–24). */
-			$this->redirect_back( sprintf( __( 'Keine passenden Teilnahmen für Tag %d.', 'adventura-interactive-advent-calendar' ), $day ) );
+			$this->redirect_back( sprintf( __( 'Keine passenden Teilnahmen für Tag %d.', 'adventura-interactive-advent-calendar' ), $day ), $cal );
 		}
 
 		$map         = self::get_prize_map();
@@ -248,7 +275,8 @@ class ADVK_Winners {
 				count( $picked ) + count( $direct ),
 				$day,
 				count( $direct )
-			)
+			),
+			$cal
 		);
 	}
 
@@ -258,8 +286,8 @@ class ADVK_Winners {
 	 * @param int $day Door day.
 	 * @return array|null
 	 */
-	private function door_by_day( $day ) {
-		foreach ( ADVK_Data::get_calendar() as $d ) {
+	private function door_by_day( $day, $cal = '' ) {
+		foreach ( ADVK_Data::get_calendar( $cal ) as $d ) {
 			if ( (int) $d['day'] === (int) $day ) {
 				return $d;
 			}
@@ -339,7 +367,7 @@ class ADVK_Winners {
 		if ( $id ) {
 			ADVK_Entries::set_winner( $id, $flag );
 		}
-		$this->redirect_back( $flag ? __( 'Als Gewinner markiert.', 'adventura-interactive-advent-calendar' ) : __( 'Gewinner-Markierung entfernt.', 'adventura-interactive-advent-calendar' ) );
+		$this->redirect_back( $flag ? __( 'Als Gewinner markiert.', 'adventura-interactive-advent-calendar' ) : __( 'Gewinner-Markierung entfernt.', 'adventura-interactive-advent-calendar' ), $this->current_calendar() );
 	}
 
 	public function handle_clear() {
@@ -349,20 +377,27 @@ class ADVK_Winners {
 		check_admin_referer( 'advk_clear_winners' );
 
 		$day = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
-		ADVK_Entries::clear_winners( $day );
+		$cal = $this->current_calendar();
+		if ( $day < 1 || $day > ADVK_Data::door_count( $cal ) ) {
+			$day = 0;
+		}
+		ADVK_Entries::clear_winners( $day, $cal );
 
+		// Prune the prize + notified maps precisely by the affected entry ids, so
+		// that a day shared between calendars keeps the other calendar's data.
 		$map      = self::get_prize_map();
 		$notified = self::get_notified();
-		if ( $day >= 1 && $day <= ADVK_Data::door_count() ) {
-			// Drop notified flags for this day's entries too.
-			$ids = ADVK_Entries::query( array( 'per_page' => 100000, 'offset' => 0, 'day' => $day ) );
-			foreach ( $ids as $row ) {
-				unset( $notified[ (int) $row->id ] );
+		$affected = ADVK_Entries::query( array( 'per_page' => 100000, 'offset' => 0, 'day' => $day, 'calendar' => $cal ) );
+		foreach ( $affected as $row ) {
+			$rid = (int) $row->id;
+			$rd  = (int) $row->day;
+			unset( $notified[ $rid ] );
+			if ( isset( $map[ $rd ][ $rid ] ) ) {
+				unset( $map[ $rd ][ $rid ] );
 			}
-			unset( $map[ $day ] );
-		} else {
-			$map      = array();
-			$notified = array();
+			if ( isset( $map[ $rd ] ) && empty( $map[ $rd ] ) ) {
+				unset( $map[ $rd ] );
+			}
 		}
 		self::save_prize_map( $map );
 		self::save_notified( $notified );
@@ -370,7 +405,8 @@ class ADVK_Winners {
 			$day
 				/* translators: %d: door day number (1–24). */
 				? sprintf( __( 'Gewinner für Tag %d zurückgesetzt.', 'adventura-interactive-advent-calendar' ), $day )
-				: __( 'Alle Gewinner zurückgesetzt.', 'adventura-interactive-advent-calendar' )
+				: __( 'Alle Gewinner zurückgesetzt.', 'adventura-interactive-advent-calendar' ),
+			$cal
 		);
 	}
 
@@ -381,148 +417,183 @@ class ADVK_Winners {
 
 		$opts         = ADVK_Settings::get_options();
 		$correct_only = (int) $opts['winner_correct_only'];
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter via bookmarkable GET link; page is capability-guarded above.
-		$day_filter   = isset( $_GET['advk_day'] ) ? (int) $_GET['advk_day'] : 0;
+		$cal          = $this->current_calendar();
+		$door_count   = ADVK_Data::door_count( $cal );
+		$today        = ADVK_Data::today_day( $cal );
 
 		$winners = ADVK_Entries::query(
 			array(
 				'per_page'     => 1000,
 				'offset'       => 0,
-				'day'          => $day_filter,
+				'calendar'     => $cal,
 				'winners_only' => true,
 				'orderby'      => 'day',
 				'order'        => 'ASC',
 			)
 		);
 
+		// Count unnotified for the header label.
+		$unnotified = 0;
+		foreach ( $winners as $w ) {
+			if ( '' === self::notified_at( (int) $w->id ) ) {
+				$unnotified++;
+			}
+		}
+
+		// Eligible pool per day (all + correct-only) for the live "Lose im Topf" box.
+		$pool_all     = array();
+		$pool_correct = array();
+		for ( $d = 1; $d <= $door_count; $d++ ) {
+			$pool_all[ $d ]     = count( ADVK_Entries::eligible_ids( $d, false, $cal ) );
+			$pool_correct[ $d ] = count( ADVK_Entries::eligible_ids( $d, true, $cal ) );
+		}
+		$draw_day = ( $today >= 1 && $today <= $door_count ) ? $today : 1;
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin notice flag set by our own post-redirect; page is capability-guarded above.
 		$notice = isset( $_GET['advk_notice'] ) ? sanitize_text_field( wp_unslash( $_GET['advk_notice'] ) ) : '';
 
 		$export_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=advk_export_winners' ),
+			add_query_arg( 'cal', $cal, admin_url( 'admin-post.php?action=advk_export_winners' ) ),
 			'advk_export_winners'
 		);
+		$post_url = admin_url( 'admin-post.php' );
 		?>
 		<div class="wrap advk-wrap advk-wrap--wide">
-			<h1><span class="dashicons dashicons-awards"></span> <?php esc_html_e( 'Gewinner-Auslosung', 'adventura-interactive-advent-calendar' ); ?></h1>
+
+			<div class="advk-ph">
+				<div>
+					<div class="advk-ph-eyebrow">
+						<?php
+						echo esc_html( sprintf(
+							/* translators: 1: total winners, 2: not yet notified. */
+							__( '%1$s Gewinner · %2$s offen', 'adventura-interactive-advent-calendar' ),
+							number_format_i18n( count( $winners ) ),
+							number_format_i18n( $unnotified )
+						) );
+						?>
+					</div>
+					<h1><?php esc_html_e( 'Auslosung', 'adventura-interactive-advent-calendar' ); ?></h1>
+				</div>
+			</div>
+
+			<?php ADVK_Data::render_calendar_switcher( $cal, 'advk-winners' ); ?>
 
 			<?php if ( $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $notice ); ?></p></div>
 			<?php endif; ?>
 
-			<div class="advk-card">
-				<h2><?php esc_html_e( 'Gewinner ziehen', 'adventura-interactive-advent-calendar' ); ?></h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<?php wp_nonce_field( 'advk_draw_winner' ); ?>
-					<input type="hidden" name="action" value="advk_draw_winner" />
-					<div class="advk-winner-row">
-						<label for="advk_draw_day"><?php esc_html_e( 'Türchen:', 'adventura-interactive-advent-calendar' ); ?></label>
-						<select id="advk_draw_day" name="day">
-							<?php for ( $i = 1; $i <= ADVK_Data::door_count(); $i++ ) : ?>
-								<?php /* translators: %d: door day number (1–24). */ ?>
-								<option value="<?php echo esc_attr( $i ); ?>"><?php echo esc_html( sprintf( __( 'Tag %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
-							<?php endfor; ?>
-						</select>
-						<label><input type="checkbox" name="correct_only" value="1" <?php checked( $correct_only, 1 ); ?> /> <?php esc_html_e( 'Nur Teilnehmer mit allen richtigen Antworten', 'adventura-interactive-advent-calendar' ); ?></label>
-						<?php submit_button( __( 'Zufällig ziehen', 'adventura-interactive-advent-calendar' ), 'primary', '', false ); ?>
+			<div class="advk-cols">
+				<!-- Draw panel -->
+				<div class="advk-panel advk-col">
+					<h2><?php esc_html_e( 'Gewinner ziehen', 'adventura-interactive-advent-calendar' ); ?></h2>
+					<form method="post" action="<?php echo esc_url( $post_url ); ?>" class="advk-drawform">
+						<?php wp_nonce_field( 'advk_draw_winner' ); ?>
+						<input type="hidden" name="action" value="advk_draw_winner" />
+						<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+						<div class="advk-field">
+							<label class="advk-label" for="advk_draw_day"><?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?></label>
+							<select id="advk_draw_day" name="day">
+								<?php for ( $i = 1; $i <= $door_count; $i++ ) : ?>
+									<?php /* translators: %d: door day number. */ ?>
+									<option value="<?php echo esc_attr( $i ); ?>" <?php selected( $draw_day, $i ); ?>><?php echo esc_html( sprintf( __( 'Türchen %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
+								<?php endfor; ?>
+							</select>
+						</div>
+						<div class="advk-draw-toggle">
+							<label class="advk-toggle">
+								<input type="checkbox" id="advk-correct-toggle" name="correct_only" value="1" <?php checked( $correct_only, 1 ); ?> />
+								<span class="advk-toggle-track"><span class="advk-toggle-knob"></span></span>
+							</label>
+							<span><?php esc_html_e( 'Nur Teilnahmen mit allen richtigen Antworten', 'adventura-interactive-advent-calendar' ); ?></span>
+						</div>
+						<div class="advk-drawbox">
+							<span class="cap" id="advk-draw-cap"></span>
+							<span class="name" id="advk-draw-name"></span>
+							<span class="sub" id="advk-draw-sub"></span>
+						</div>
+						<button type="submit" class="button button-primary advk-draw-btn"><?php esc_html_e( 'Zufällig ziehen', 'adventura-interactive-advent-calendar' ); ?></button>
+					</form>
+				</div>
+
+				<!-- Winner list panel -->
+				<div class="advk-panel advk-col">
+					<div class="advk-panel-head">
+						<h2><?php esc_html_e( 'Gewinnerliste', 'adventura-interactive-advent-calendar' ); ?></h2>
+						<div class="advk-winner-actions">
+							<a href="<?php echo esc_url( $export_url ); ?>" class="button button-small"><?php esc_html_e( 'CSV', 'adventura-interactive-advent-calendar' ); ?></a>
+							<form method="post" action="<?php echo esc_url( $post_url ); ?>" style="margin:0;" onsubmit="return confirm('<?php echo esc_js( __( 'E-Mails an alle noch nicht benachrichtigten Gewinner senden?', 'adventura-interactive-advent-calendar' ) ); ?>');">
+								<?php wp_nonce_field( 'advk_notify_winners' ); ?>
+								<input type="hidden" name="action" value="advk_notify_winners" />
+								<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+								<input type="hidden" name="day" value="0" />
+								<button type="submit" class="advk-notifyall"><?php esc_html_e( 'Alle benachrichtigen', 'adventura-interactive-advent-calendar' ); ?></button>
+							</form>
+						</div>
 					</div>
-				</form>
-			</div>
 
-			<div class="advk-card">
-				<h2><?php esc_html_e( 'Gewinnerliste', 'adventura-interactive-advent-calendar' ); ?></h2>
-
-				<form method="get" style="margin:0 0 14px;">
-					<input type="hidden" name="page" value="advk-winners" />
-					<label for="advk_day_filter"><?php esc_html_e( 'Türchen filtern:', 'adventura-interactive-advent-calendar' ); ?></label>
-					<select id="advk_day_filter" name="advk_day" onchange="this.form.submit()">
-						<option value="0"><?php esc_html_e( 'Alle', 'adventura-interactive-advent-calendar' ); ?></option>
-						<?php for ( $i = 1; $i <= ADVK_Data::door_count(); $i++ ) : ?>
-							<?php /* translators: %d: door day number (1–24). */ ?>
-							<option value="<?php echo esc_attr( $i ); ?>" <?php selected( $day_filter, $i ); ?>><?php echo esc_html( sprintf( __( 'Tag %d', 'adventura-interactive-advent-calendar' ), $i ) ); ?></option>
-						<?php endfor; ?>
-					</select>
-					<a href="<?php echo esc_url( $export_url ); ?>" class="button" style="margin-left:8px;"><?php esc_html_e( 'CSV-Export', 'adventura-interactive-advent-calendar' ); ?></a>
-				</form>
-
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0 0 14px;" onsubmit="return confirm('<?php echo esc_js( __( 'E-Mails an alle noch nicht benachrichtigten Gewinner senden?', 'adventura-interactive-advent-calendar' ) ); ?>');">
-					<?php wp_nonce_field( 'advk_notify_winners' ); ?>
-					<input type="hidden" name="action" value="advk_notify_winners" />
-					<input type="hidden" name="day" value="<?php echo (int) $day_filter; ?>" />
-					<button type="submit" class="button button-primary">
-						<?php
-						echo $day_filter
-							/* translators: %d: door day number (1–24). */
-							? esc_html( sprintf( __( 'Gewinner für Tag %d benachrichtigen', 'adventura-interactive-advent-calendar' ), $day_filter ) )
-							: esc_html__( 'Alle Gewinner benachrichtigen', 'adventura-interactive-advent-calendar' );
-						?>
-					</button>
-					<span class="description" style="margin-left:8px;"><?php esc_html_e( 'Sendet die Gewinner-Mail nur an noch nicht benachrichtigte Gewinner.', 'adventura-interactive-advent-calendar' ); ?></span>
-				</form>
-
-				<table class="wp-list-table widefat fixed striped">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Tag', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Name', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'E-Mail', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Preis', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Ergebnis', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Los-Nr.', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Benachrichtigt', 'adventura-interactive-advent-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Aktion', 'adventura-interactive-advent-calendar' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
 					<?php if ( empty( $winners ) ) : ?>
-						<tr><td colspan="8"><?php esc_html_e( 'Noch keine Gewinner gezogen.', 'adventura-interactive-advent-calendar' ); ?></td></tr>
+						<p class="advk-muted" style="margin:0;"><?php esc_html_e( 'Noch keine Gewinner gezogen.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<?php else : ?>
 						<?php foreach ( $winners as $w ) : ?>
-							<tr>
-								<td><?php echo (int) $w->day; ?></td>
-								<td><?php echo esc_html( trim( $w->first_name . ' ' . $w->last_name ) ); ?></td>
-								<td><a href="mailto:<?php echo esc_attr( $w->email ); ?>"><?php echo esc_html( $w->email ); ?></a></td>
-								<td><?php echo esc_html( self::prize_for_winner( $w->day, $w->id ) ); ?></td>
-								<td><?php echo (int) $w->correct_count; ?>/<?php echo (int) $w->total_questions; ?></td>
-								<td><code><?php echo esc_html( $w->losnr ); ?></code></td>
-								<td>
-									<?php $notified_at = self::notified_at( (int) $w->id ); ?>
-									<?php if ( '' !== $notified_at ) : ?>
-										<span class="advk-badge is-winner" title="<?php echo esc_attr( $notified_at ); ?>">✓ <?php echo esc_html( $notified_at ); ?></span>
-									<?php else : ?>
-										<span style="color:#9aa0a6;">—</span>
-									<?php endif; ?>
-								</td>
-								<td>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
-										<?php wp_nonce_field( 'advk_toggle_winner' ); ?>
-										<input type="hidden" name="action" value="advk_toggle_winner" />
-										<input type="hidden" name="id" value="<?php echo (int) $w->id; ?>" />
-										<input type="hidden" name="flag" value="0" />
-										<button type="submit" class="button-link delete"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+							<?php
+							$prize    = self::prize_for_winner( (int) $w->day, (int) $w->id );
+							$notified = '' !== self::notified_at( (int) $w->id );
+							$wname    = trim( $w->first_name . ' ' . $w->last_name );
+							?>
+							<div class="advk-wrow">
+								<span class="advk-wbadge"><?php echo (int) $w->day; ?></span>
+								<div class="advk-wmeta">
+									<b><?php echo esc_html( '' !== $wname ? $wname : $w->email ); ?></b>
+									<span><?php echo esc_html( ( '' !== $prize ? $prize . ' · ' : '' ) . $w->losnr ); ?></span>
+								</div>
+								<?php if ( $notified ) : ?>
+									<span class="advk-pill is-ok"><?php esc_html_e( 'Benachrichtigt', 'adventura-interactive-advent-calendar' ); ?></span>
+								<?php else : ?>
+									<form method="post" action="<?php echo esc_url( $post_url ); ?>" style="margin:0;">
+										<?php wp_nonce_field( 'advk_notify_winners' ); ?>
+										<input type="hidden" name="action" value="advk_notify_winners" />
+										<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+										<input type="hidden" name="entry" value="<?php echo (int) $w->id; ?>" />
+										<button type="submit" class="advk-notify-btn"><?php esc_html_e( 'Benachrichtigen', 'adventura-interactive-advent-calendar' ); ?></button>
 									</form>
-								</td>
-							</tr>
+								<?php endif; ?>
+							</div>
 						<?php endforeach; ?>
 					<?php endif; ?>
-					</tbody>
-				</table>
 
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:14px;" onsubmit="return confirm('<?php echo esc_js( __( 'Wirklich alle Gewinner-Markierungen zurücksetzen?', 'adventura-interactive-advent-calendar' ) ); ?>');">
-					<?php wp_nonce_field( 'advk_clear_winners' ); ?>
-					<input type="hidden" name="action" value="advk_clear_winners" />
-					<input type="hidden" name="day" value="<?php echo (int) $day_filter; ?>" />
-					<button type="submit" class="button button-secondary">
-						<?php
-						echo $day_filter
-							/* translators: %d: door day number (1–24). */
-							? esc_html( sprintf( __( 'Gewinner für Tag %d zurücksetzen', 'adventura-interactive-advent-calendar' ), $day_filter ) )
-							: esc_html__( 'Alle Gewinner zurücksetzen', 'adventura-interactive-advent-calendar' );
-						?>
-					</button>
-				</form>
+					<form method="post" action="<?php echo esc_url( $post_url ); ?>" style="margin-top:12px;" onsubmit="return confirm('<?php echo esc_js( __( 'Wirklich alle Gewinner zurücksetzen?', 'adventura-interactive-advent-calendar' ) ); ?>');">
+						<?php wp_nonce_field( 'advk_clear_winners' ); ?>
+						<input type="hidden" name="action" value="advk_clear_winners" />
+						<input type="hidden" name="cal" value="<?php echo esc_attr( $cal ); ?>" />
+						<input type="hidden" name="day" value="0" />
+						<button type="submit" class="advk-reset-link"><?php esc_html_e( 'Alle Gewinner zurücksetzen', 'adventura-interactive-advent-calendar' ); ?></button>
+					</form>
+				</div>
 			</div>
 		</div>
+
+		<script>
+		( function () {
+			var poolAll = <?php echo wp_json_encode( $pool_all ); ?>;
+			var poolCorrect = <?php echo wp_json_encode( $pool_correct ); ?>;
+			var daySel = document.getElementById( 'advk_draw_day' );
+			var corr = document.getElementById( 'advk-correct-toggle' );
+			var cap = document.getElementById( 'advk-draw-cap' );
+			var name = document.getElementById( 'advk-draw-name' );
+			var sub = document.getElementById( 'advk-draw-sub' );
+			if ( ! daySel || ! name ) { return; }
+			function upd() {
+				var d = parseInt( daySel.value, 10 );
+				var n = ( corr.checked ? poolCorrect : poolAll )[ d ] || 0;
+				cap.textContent = <?php echo wp_json_encode( __( 'Türchen', 'adventura-interactive-advent-calendar' ) ); ?> + ' ' + d;
+				name.textContent = n + ' ' + <?php echo wp_json_encode( __( 'Lose im Topf', 'adventura-interactive-advent-calendar' ) ); ?>;
+				sub.textContent = corr.checked ? <?php echo wp_json_encode( __( 'nur richtige Antworten', 'adventura-interactive-advent-calendar' ) ); ?> : <?php echo wp_json_encode( __( 'alle Teilnahmen', 'adventura-interactive-advent-calendar' ) ); ?>;
+			}
+			daySel.addEventListener( 'change', upd );
+			corr.addEventListener( 'change', upd );
+			upd();
+		} )();
+		</script>
 		<?php
 	}
 
@@ -532,17 +603,20 @@ class ADVK_Winners {
 		}
 		check_admin_referer( 'advk_export_winners' );
 
+		$cal = $this->current_calendar();
+
 		$winners = ADVK_Entries::query(
 			array(
 				'per_page'     => 100000,
 				'offset'       => 0,
+				'calendar'     => $cal,
 				'winners_only' => true,
 				'orderby'      => 'day',
 				'order'        => 'ASC',
 			)
 		);
 
-		$filename = 'adventura-gewinner-' . wp_date( 'Y-m-d' ) . '.csv';
+		$filename = 'adventura-gewinner' . ( '' !== $cal ? '-' . $cal : '' ) . '-' . wp_date( 'Y-m-d' ) . '.csv';
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );

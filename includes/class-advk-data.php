@@ -278,10 +278,166 @@ class ADVK_Data {
 	 *
 	 * @return int
 	 */
-	public static function door_count() {
+	public static function door_count( $calendar = '' ) {
 		$opts  = ADVK_Settings::get_options();
 		$count = isset( $opts['door_count'] ) ? (int) $opts['door_count'] : 24;
+		$count = max( 1, min( 31, $count ) );
+		/**
+		 * Number of doors for a calendar. Add-ons (Adventura Pro) may return a
+		 * different count per calendar. Always clamped to 1..31 by the caller's
+		 * use, so keep the return within that range.
+		 *
+		 * @param int    $count    Door count (1..31).
+		 * @param string $calendar Calendar slug ('' = default calendar).
+		 */
+		$count = (int) apply_filters( 'advk_door_count', $count, (string) $calendar );
 		return max( 1, min( 31, $count ) );
+	}
+
+	/**
+	 * Registered calendars. The free plugin ships a single default calendar
+	 * (slug ''); add-ons (Adventura Pro) add more via the `advk_calendars`
+	 * filter. The default calendar is always present and listed first.
+	 *
+	 * @return array List of [ 'slug' => string, 'label' => string ].
+	 */
+	public static function calendars() {
+		$default_label = __( 'Standard-Kalender', 'adventura-interactive-advent-calendar' );
+		/**
+		 * Filter the list of calendars. Each entry: [ 'slug' => string, 'label' => string ].
+		 * The slug '' is reserved for the built-in default calendar.
+		 *
+		 * @param array $calendars Calendars.
+		 */
+		$raw  = apply_filters( 'advk_calendars', array( array( 'slug' => '', 'label' => $default_label ) ) );
+		$out  = array();
+		$seen = array();
+		if ( is_array( $raw ) ) {
+			foreach ( $raw as $c ) {
+				if ( ! is_array( $c ) ) {
+					continue;
+				}
+				$slug = isset( $c['slug'] ) ? sanitize_title( (string) $c['slug'] ) : '';
+				if ( isset( $seen[ $slug ] ) ) {
+					continue;
+				}
+				$seen[ $slug ] = true;
+				$label = ( isset( $c['label'] ) && '' !== trim( (string) $c['label'] ) )
+					? (string) $c['label']
+					: ( '' === $slug ? $default_label : $slug );
+				$out[] = array( 'slug' => $slug, 'label' => $label );
+			}
+		}
+		if ( ! isset( $seen[''] ) ) {
+			array_unshift( $out, array( 'slug' => '', 'label' => $default_label ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether a calendar slug is registered.
+	 *
+	 * @param string $slug Calendar slug.
+	 * @return bool
+	 */
+	public static function calendar_exists( $slug ) {
+		$slug = (string) $slug;
+		foreach ( self::calendars() as $c ) {
+			if ( $c['slug'] === $slug ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Human label for a calendar slug (the slug itself when unknown).
+	 *
+	 * @param string $slug Calendar slug.
+	 * @return string
+	 */
+	public static function calendar_label( $slug ) {
+		$slug = (string) $slug;
+		foreach ( self::calendars() as $c ) {
+			if ( $c['slug'] === $slug ) {
+				return $c['label'];
+			}
+		}
+		return $slug;
+	}
+
+	/** @return bool Whether more than the single default calendar is registered. */
+	public static function has_multiple_calendars() {
+		return count( self::calendars() ) > 1;
+	}
+
+	/**
+	 * URL of the published page/post that embeds the calendar (shortcode or
+	 * block). Used for "view calendar" / door "preview" links. Falls back to the
+	 * site home. Result cached for an hour.
+	 *
+	 * @return string
+	 */
+	public static function calendar_page_url() {
+		$cached = get_transient( 'advk_calendar_url' );
+		if ( false !== $cached ) {
+			return (string) $cached;
+		}
+
+		global $wpdb;
+		$like1 = '%' . $wpdb->esc_like( '[advk_calendar' ) . '%';
+		$like2 = '%' . $wpdb->esc_like( 'adventura/calendar' ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off lookup, cached in a transient below.
+		$id = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ( 'page', 'post' ) AND ( post_content LIKE %s OR post_content LIKE %s ) ORDER BY post_date DESC LIMIT 1",
+				$like1,
+				$like2
+			)
+		);
+
+		$url = $id ? (string) get_permalink( (int) $id ) : home_url( '/' );
+		set_transient( 'advk_calendar_url', $url, HOUR_IN_SECONDS );
+		return $url;
+	}
+
+	/**
+	 * Render a calendar switcher (admin). Nothing is output when only the single
+	 * default calendar exists, so the free plugin's admin stays unchanged. The
+	 * selected slug is carried on the page URL as `cal`.
+	 *
+	 * @param string $current Currently selected calendar slug.
+	 * @param string $page    Admin page slug the switcher reloads (e.g. advk-winners).
+	 */
+	public static function render_calendar_switcher( $current, $page ) {
+		if ( ! self::has_multiple_calendars() ) {
+			return;
+		}
+		$current = (string) $current;
+		?>
+		<form method="get" class="advk-calswitch">
+			<input type="hidden" name="page" value="<?php echo esc_attr( $page ); ?>" />
+			<span class="dashicons dashicons-calendar-alt"></span>
+			<label for="advk-cal-switch"><?php esc_html_e( 'Kalender', 'adventura-interactive-advent-calendar' ); ?></label>
+			<select id="advk-cal-switch" name="cal" onchange="this.form.submit()">
+				<?php foreach ( self::calendars() as $c ) : ?>
+					<option value="<?php echo esc_attr( $c['slug'] ); ?>" <?php selected( $current, $c['slug'] ); ?>><?php echo esc_html( $c['label'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Normalise and validate a calendar slug against the registered calendars,
+	 * falling back to the default calendar ('') when unknown.
+	 *
+	 * @param mixed $slug Raw slug.
+	 * @return string
+	 */
+	public static function normalize_calendar( $slug ) {
+		$slug = sanitize_title( (string) $slug );
+		return self::calendar_exists( $slug ) ? $slug : '';
 	}
 
 	public static function default_calendar() {
@@ -344,43 +500,51 @@ class ADVK_Data {
 	 *
 	 * @return int
 	 */
-	public static function today_day() {
+	public static function today_day( $calendar = '' ) {
+		$calendar = (string) $calendar;
 		$opts     = ADVK_Settings::get_options();
-		$count    = self::door_count();
+		$count    = self::door_count( $calendar );
 		$override = isset( $opts['today_override'] ) ? (int) $opts['today_override'] : 0;
+
+		$result = 0;
 		if ( $override >= 1 && $override <= $count ) {
-			return $override;
-		}
+			$result = $override;
+		} else {
+			$mode = isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent';
 
-		$mode = isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent';
-
-		// NOTE: use wp_date() WITHOUT a timestamp here. wp_date() already converts
-		// the current time into the site timezone. Passing current_time('timestamp')
-		// (which is itself already offset) would apply the timezone offset twice and
-		// unlock doors an hour early in UTC+1 (23:00 instead of 00:00).
-		if ( 'startdate' === $mode ) {
-			// One item unlocks per day from the configured start date.
-			$start = isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '';
-			if ( '' === $start ) {
-				return 0;
+			// NOTE: use wp_date() WITHOUT a timestamp here. wp_date() already converts
+			// the current time into the site timezone. Passing current_time('timestamp')
+			// (which is itself already offset) would apply the timezone offset twice and
+			// unlock doors an hour early in UTC+1 (23:00 instead of 00:00).
+			if ( 'startdate' === $mode ) {
+				// One item unlocks per day from the configured start date.
+				$start = isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '';
+				if ( '' !== $start ) {
+					$start_ts = strtotime( $start . ' 00:00:00' );
+					$today_ts = strtotime( wp_date( 'Y-m-d' ) . ' 00:00:00' );
+					if ( $start_ts && $today_ts >= $start_ts ) {
+						$days   = (int) floor( ( $today_ts - $start_ts ) / DAY_IN_SECONDS ) + 1;
+						$result = max( 0, min( $count, $days ) );
+					}
+				}
+			} else {
+				// Advent mode: derive from the December date (in the site timezone).
+				$month = (int) wp_date( 'n' );
+				$day   = (int) wp_date( 'j' );
+				if ( 12 === $month && $day >= 1 ) {
+					$result = min( $count, $day );
+				}
 			}
-			$start_ts = strtotime( $start . ' 00:00:00' );
-			$today_ts = strtotime( wp_date( 'Y-m-d' ) . ' 00:00:00' );
-			if ( ! $start_ts || $today_ts < $start_ts ) {
-				return 0;
-			}
-			$days = (int) floor( ( $today_ts - $start_ts ) / DAY_IN_SECONDS ) + 1;
-			return max( 0, min( $count, $days ) );
 		}
 
-		// Advent mode: derive from the December date (in the site timezone).
-		$month = (int) wp_date( 'n' );
-		$day   = (int) wp_date( 'j' );
-		if ( 12 === $month && $day >= 1 ) {
-			return min( $count, $day );
-		}
-
-		return 0;
+		/**
+		 * The active "today" day for a calendar. Add-ons (Adventura Pro) may use
+		 * a per-calendar start date / schedule.
+		 *
+		 * @param int    $result   Active day (0 = none open).
+		 * @param string $calendar Calendar slug ('' = default calendar).
+		 */
+		return (int) apply_filters( 'advk_today_day', $result, $calendar );
 	}
 
 	/**
@@ -389,20 +553,25 @@ class ADVK_Data {
 	 *
 	 * @return array Ordered list of door arrays (day 1..24).
 	 */
-	public static function get_calendar() {
-		$defaults = self::default_calendar();
+	public static function get_calendar( $calendar = '' ) {
+		$calendar = (string) $calendar;
 		$by_day   = array();
-		foreach ( $defaults as $d ) {
-			$by_day[ $d['day'] ] = $d;
+
+		// The built-in demo doors belong to the default calendar only. Named
+		// calendars (Adventura Pro) start empty and are filled from CPT doors.
+		if ( '' === $calendar ) {
+			foreach ( self::default_calendar() as $d ) {
+				$by_day[ $d['day'] ] = $d;
+			}
 		}
 
-		$count = self::door_count();
+		$count = self::door_count( $calendar );
 
 		$posts = get_posts(
 			array(
 				'post_type'      => ADVK_Doors_CPT::POST_TYPE,
 				'post_status'    => 'publish',
-				'numberposts'    => 31,
+				'numberposts'    => -1,
 				'meta_key'       => '_advk_day',
 				'orderby'        => 'meta_value_num',
 				'order'          => 'ASC',
@@ -410,6 +579,12 @@ class ADVK_Data {
 		);
 
 		foreach ( $posts as $post ) {
+			// A door belongs to the calendar stored in `_advk_calendar` (missing /
+			// empty = the default calendar). Doors of other calendars are skipped.
+			$door_cal = (string) get_post_meta( $post->ID, '_advk_calendar', true );
+			if ( $door_cal !== $calendar ) {
+				continue;
+			}
 			$day = (int) get_post_meta( $post->ID, '_advk_day', true );
 			if ( $day < 1 || $day > $count ) {
 				continue;

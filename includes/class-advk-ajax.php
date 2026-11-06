@@ -42,8 +42,12 @@ class ADVK_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Zu viele Teilnahmen in kurzer Zeit. Bitte versuche es später erneut.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 
+		// Which calendar this submission belongs to (Adventura Pro). Validated
+		// against the registered calendars; unknown → default calendar ('').
+		$calendar = isset( $_POST['calendar'] ) ? ADVK_Data::normalize_calendar( wp_unslash( $_POST['calendar'] ) ) : '';
+
 		$day = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
-		if ( $day < 1 || $day > ADVK_Data::door_count() ) {
+		if ( $day < 1 || $day > ADVK_Data::door_count( $calendar ) ) {
 			wp_send_json_error( array( 'message' => __( 'Ungültiges Türchen.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 
@@ -51,7 +55,7 @@ class ADVK_Ajax {
 		// the server so it cannot be bypassed by a crafted request; the frontend
 		// mirrors this by hiding the entry form on other days. Logged-in admins
 		// bypass this so they can preview/test every door.
-		if ( ! current_user_can( 'manage_options' ) && $day !== ADVK_Data::today_day() ) {
+		if ( ! current_user_can( 'manage_options' ) && $day !== ADVK_Data::today_day( $calendar ) ) {
 			wp_send_json_error( array( 'message' => __( 'Die Teilnahme ist nur am jeweiligen Tag des Türchens möglich.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 
@@ -79,7 +83,7 @@ class ADVK_Ajax {
 		}
 
 		// Optionally block a second participation per e-mail and day.
-		if ( ! empty( $opts['prevent_duplicates'] ) && ADVK_Entries::email_exists_for_day( $email, $day ) ) {
+		if ( ! empty( $opts['prevent_duplicates'] ) && ADVK_Entries::email_exists_for_day( $email, $day, $calendar ) ) {
 			wp_send_json_error( array( 'message' => __( 'Mit dieser E-Mail hast du an diesem Türchen bereits teilgenommen.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 
@@ -92,7 +96,7 @@ class ADVK_Ajax {
 		$social_raw  = is_array( $social_raw ) ? $social_raw : array();
 
 		// Authoritative door data (with correct answers) lives server-side.
-		$door = $this->get_door( $day );
+		$door = $this->get_door( $day, $calendar );
 		if ( ! $door ) {
 			wp_send_json_error( array( 'message' => __( 'Türchen nicht gefunden.', 'adventura-interactive-advent-calendar' ) ) );
 		}
@@ -144,9 +148,50 @@ class ADVK_Ajax {
 		}
 		$consent_ref = implode( ' | ', $consent_ref_parts );
 
+		// Extra participation-form fields declared by add-ons (advk_extra_fields).
+		$extra_defs = ADVK_Shortcode::extra_fields();
+		$extra_vals = array();
+		if ( ! empty( $extra_defs ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the advk_submit nonce is verified at the top of this handler; each value is sanitised per declared field type below.
+			$extra_raw = isset( $_POST['extra'] ) ? json_decode( wp_unslash( $_POST['extra'] ), true ) : array();
+			$extra_raw = is_array( $extra_raw ) ? $extra_raw : array();
+			foreach ( $extra_defs as $key => $def ) {
+				$val = isset( $extra_raw[ $key ] ) ? $extra_raw[ $key ] : '';
+				switch ( $def['type'] ) {
+					case 'checkbox':
+						$val = ( $val && 'false' !== $val && '0' !== $val ) ? '1' : '';
+						break;
+					case 'email':
+						$val = sanitize_email( (string) $val );
+						break;
+					case 'number':
+						$val = is_numeric( $val ) ? (string) ( $val + 0 ) : '';
+						break;
+					case 'textarea':
+						$val = sanitize_textarea_field( (string) $val );
+						break;
+					case 'select':
+						$val = (string) $val;
+						if ( ! empty( $def['options'] ) && ! in_array( $val, $def['options'], true ) ) {
+							$val = '';
+						}
+						break;
+					default:
+						$val = sanitize_text_field( (string) $val );
+				}
+				if ( ! empty( $def['required'] ) && '' === $val ) {
+					/* translators: %s: form field label. */
+					wp_send_json_error( array( 'message' => sprintf( __( 'Bitte das Feld „%s“ ausfüllen.', 'adventura-interactive-advent-calendar' ), $def['label'] ) ) );
+				}
+				$extra_vals[ $key ] = $val;
+			}
+		}
+		$extra_json = ! empty( $extra_vals ) ? wp_json_encode( $extra_vals ) : '';
+
 		$id = ADVK_Entries::insert(
 			array(
 				'day'             => $day,
+				'calendar'        => $calendar,
 				'first_name'      => $first,
 				'last_name'       => $last,
 				'email'           => $email,
@@ -160,6 +205,7 @@ class ADVK_Ajax {
 				'referred_by'     => $referred_by,
 				'ip'              => $this->client_ip(),
 				'consent_ref'     => $consent_ref,
+				'extra_fields'    => $extra_json,
 			)
 		);
 
@@ -195,8 +241,8 @@ class ADVK_Ajax {
 	 * @param int $day Day.
 	 * @return array|null
 	 */
-	private function get_door( $day ) {
-		foreach ( ADVK_Data::get_calendar() as $d ) {
+	private function get_door( $day, $calendar = '' ) {
+		foreach ( ADVK_Data::get_calendar( $calendar ) as $d ) {
 			if ( (int) $d['day'] === (int) $day ) {
 				return $d;
 			}

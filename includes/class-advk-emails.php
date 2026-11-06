@@ -28,7 +28,7 @@ class ADVK_Emails {
 			return;
 		}
 
-		$prize    = $this->prize_for_day( (int) $day );
+		$prize    = $this->prize_for_day( (int) $day, isset( $entry->calendar ) ? (string) $entry->calendar : '' );
 		$sitename = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$headers  = self::mail_headers( $opts );
 
@@ -197,8 +197,8 @@ class ADVK_Emails {
 	 * @param int $day Day.
 	 * @return string
 	 */
-	private function prize_for_day( $day ) {
-		foreach ( ADVK_Data::get_calendar() as $d ) {
+	private function prize_for_day( $day, $calendar = '' ) {
+		foreach ( ADVK_Data::get_calendar( $calendar ) as $d ) {
 			if ( (int) $d['day'] === $day ) {
 				// List all prize titles for the door (multi-prize aware).
 				if ( isset( $d['prizes'] ) && is_array( $d['prizes'] ) && ! empty( $d['prizes'] ) ) {

@@ -79,18 +79,20 @@ class ADVK_Shortcode {
 	 */
 	public function render_winners( $atts ) {
 		$atts = shortcode_atts(
-			array( 'day' => 0, 'limit' => 0 ),
+			array( 'day' => 0, 'limit' => 0, 'calendar' => '' ),
 			$atts,
 			'advk_winners'
 		);
-		$day   = max( 0, min( 24, (int) $atts['day'] ) );
-		$limit = max( 0, (int) $atts['limit'] );
+		$day      = max( 0, min( 31, (int) $atts['day'] ) );
+		$limit    = max( 0, (int) $atts['limit'] );
+		$calendar = ADVK_Data::normalize_calendar( $atts['calendar'] );
 
 		$winners = ADVK_Entries::query(
 			array(
 				'per_page'     => $limit > 0 ? $limit : 100000,
 				'offset'       => 0,
 				'day'          => $day,
+				'calendar'     => $calendar,
 				'winners_only' => true,
 				'orderby'      => 'day',
 				'order'        => 'ASC',
@@ -221,6 +223,46 @@ class ADVK_Shortcode {
 	}
 
 	/**
+	 * Normalised list of extra participation-form fields, declared by add-ons
+	 * (Adventura Pro) via the `advk_extra_fields` filter. Shared by the frontend,
+	 * the AJAX handler and the admin so they agree on the field set.
+	 *
+	 * Each field: key, label, type (text|email|number|textarea|select|checkbox),
+	 * required (bool) and, for selects, options (string[]).
+	 *
+	 * @return array Keyed by field key.
+	 */
+	public static function extra_fields() {
+		$raw = apply_filters( 'advk_extra_fields', array() );
+		$out = array();
+		if ( ! is_array( $raw ) ) {
+			return $out;
+		}
+		$allowed = array( 'text', 'email', 'number', 'textarea', 'select', 'checkbox' );
+		foreach ( $raw as $f ) {
+			if ( ! is_array( $f ) || empty( $f['key'] ) ) {
+				continue;
+			}
+			$key = sanitize_key( $f['key'] );
+			if ( '' === $key ) {
+				continue;
+			}
+			$type = isset( $f['type'] ) && in_array( $f['type'], $allowed, true ) ? $f['type'] : 'text';
+			$def  = array(
+				'key'      => $key,
+				'label'    => isset( $f['label'] ) ? (string) $f['label'] : $key,
+				'type'     => $type,
+				'required' => ! empty( $f['required'] ),
+			);
+			if ( 'select' === $type && ! empty( $f['options'] ) && is_array( $f['options'] ) ) {
+				$def['options'] = array_values( array_map( 'strval', $f['options'] ) );
+			}
+			$out[ $key ] = $def;
+		}
+		return $out;
+	}
+
+	/**
 	 * Strip the hidden `correct` index from quiz data before it reaches the
 	 * browser — participants never see which answer is right.
 	 *
@@ -261,7 +303,7 @@ class ADVK_Shortcode {
 				}
 			}
 
-			$out[] = array(
+			$public = array(
 				'day'         => (int) $d['day'],
 				'sponsor'     => $d['sponsor'],
 				'sponsorText' => self::rich_text( $d['sponsorText'] ),
@@ -281,6 +323,15 @@ class ADVK_Shortcode {
 				'socialUrls'  => $social_urls,
 				'quiz'        => $quiz,
 			);
+			/**
+			 * Extension point: add-ons can add per-door data that reaches the
+			 * frontend (e.g. an "opened" door image). The quiz "correct" index is
+			 * already stripped above and must never be re-added here.
+			 *
+			 * @param array $public The public (browser-safe) door data.
+			 * @param int   $day    The door day number.
+			 */
+			$out[] = apply_filters( 'advk_public_door', $public, (int) $d['day'] );
 		}
 		return $out;
 	}
@@ -294,6 +345,7 @@ class ADVK_Shortcode {
 				'layout'     => $opts['layout'],
 				'door_style' => $opts['door_style'],
 				'quiz_mode'  => $opts['quiz_mode'],
+				'calendar'   => '',
 			),
 			$atts,
 			'advk_calendar'
@@ -304,19 +356,22 @@ class ADVK_Shortcode {
 		$layout     = in_array( $atts['layout'], array( 'grid', 'scene' ), true ) ? $atts['layout'] : $opts['layout'];
 		$door_style = in_array( $atts['door_style'], array( 'classic', 'ornament', 'gift' ), true ) ? $atts['door_style'] : $opts['door_style'];
 		$quiz_mode  = in_array( $atts['quiz_mode'], array( 'guided', 'single' ), true ) ? $atts['quiz_mode'] : $opts['quiz_mode'];
+		// Which calendar to render (Adventura Pro). Unknown slug → default calendar.
+		$calendar   = ADVK_Data::normalize_calendar( $atts['calendar'] );
 
-		$doors = ADVK_Data::get_calendar();
+		$doors = ADVK_Data::get_calendar( $calendar );
 
 		$data = array(
 			'doors'   => $this->public_doors( $doors ),
-			'today'   => ADVK_Data::today_day(),
+			'today'   => ADVK_Data::today_day( $calendar ),
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'nonce'   => wp_create_nonce( 'advk_submit' ),
 			'settings' => array(
 				'layout'    => $layout,
 				'doorStyle' => $door_style,
 				'quizMode'  => $quiz_mode,
-				'count'         => ADVK_Data::door_count(),
+				'calendar'      => $calendar,
+				'count'         => ADVK_Data::door_count( $calendar ),
 				'itemSingular'  => (string) $opts['item_singular'],
 				'itemPlural'    => (string) $opts['item_plural'],
 				'periodLabel'   => (string) $opts['period_label'],
@@ -335,10 +390,14 @@ class ADVK_Shortcode {
 					'label' => $opts['reminder_label'],
 				) : false,
 				'referral'  => ! empty( $opts['referral_enabled'] ),
-				'credit'    => ! empty( $opts['credit_badge'] ),
+				// White-label: add-ons may hide or rebrand the credit via these filters.
+				'credit'     => (bool) apply_filters( 'advk_show_credit', ! empty( $opts['credit_badge'] ) ),
+				'creditText' => (string) apply_filters( 'advk_credit_text', 'Adventura Plugin by DIMENDIA' ),
+				'creditUrl'  => (string) apply_filters( 'advk_credit_url', 'https://dimendia.de/apps.html' ),
 				'showSponsor' => ! empty( $opts['show_sponsor'] ),
 				'showPrizes'  => ! empty( $opts['show_prizes'] ),
 				'showSocial'  => ! empty( $opts['social_enabled'] ),
+				'extraFields' => array_values( self::extra_fields() ),
 				'share'     => ! empty( $opts['share_enabled'] ),
 				// Logged-in admins may open and play through every door regardless
 				// of the date (preview/testing). The server mirrors this bypass.
@@ -440,6 +499,8 @@ class ADVK_Shortcode {
 			'errLast'         => __( 'Bitte Nachnamen angeben.', 'adventura-interactive-advent-calendar' ),
 			'errEmail'        => __( 'Bitte gültige E-Mail angeben.', 'adventura-interactive-advent-calendar' ),
 			'errConsent'      => __( 'Bitte Datenschutz bestätigen.', 'adventura-interactive-advent-calendar' ),
+			/* translators: %s: form field label. */
+			'errRequiredField' => __( 'Bitte „%s“ ausfüllen.', 'adventura-interactive-advent-calendar' ),
 			'errGeneric'      => __( 'Es ist ein Fehler aufgetreten. Bitte versuche es erneut.', 'adventura-interactive-advent-calendar' ),
 			'errNetwork'      => __( 'Verbindungsfehler. Bitte versuche es erneut.', 'adventura-interactive-advent-calendar' ),
 

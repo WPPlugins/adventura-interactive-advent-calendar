@@ -199,13 +199,26 @@ class ADVK_Doors_CPT {
 			<button type="button" class="button-link advk-media-clear" data-target="advk_logo_id" data-prev="advk_logo_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
 		</div>
 
-		<div class="advk-field advk-media-prev">
-			<label class="advk-label"><?php esc_html_e( 'Eigene Türchen-Grafik (optional)', 'adventura-interactive-advent-calendar' ); ?></label>
-			<input type="hidden" name="advk_door_image_id" id="advk_door_image_id" value="<?php echo esc_attr( $door_img_id ); ?>" />
-			<div id="advk_door_image_prev"><?php if ( $door_img_id ) { echo wp_get_attachment_image( $door_img_id, 'medium' ); } ?></div>
-			<button type="button" class="button advk-media-btn" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
-			<button type="button" class="button-link advk-media-clear" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
-			<p class="description"><?php esc_html_e( 'Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild.', 'adventura-interactive-advent-calendar' ); ?></p>
+		<div class="advk-grid2">
+			<div class="advk-field advk-media-prev">
+				<label class="advk-label"><?php esc_html_e( 'Eigene Türchen-Grafik (optional)', 'adventura-interactive-advent-calendar' ); ?></label>
+				<input type="hidden" name="advk_door_image_id" id="advk_door_image_id" value="<?php echo esc_attr( $door_img_id ); ?>" />
+				<div id="advk_door_image_prev"><?php if ( $door_img_id ) { echo wp_get_attachment_image( $door_img_id, 'medium' ); } ?></div>
+				<button type="button" class="button advk-media-btn" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Bild wählen', 'adventura-interactive-advent-calendar' ); ?></button>
+				<button type="button" class="button-link advk-media-clear" data-target="advk_door_image_id" data-prev="advk_door_image_prev"><?php esc_html_e( 'Entfernen', 'adventura-interactive-advent-calendar' ); ?></button>
+				<p class="description"><?php esc_html_e( 'Wird als geschlossenes Türchen (mit Tageszahl darüber) angezeigt — statt Kachel/Kreis/Geschenk. Am besten ein quadratisches Bild.', 'adventura-interactive-advent-calendar' ); ?></p>
+			</div>
+			<?php
+			/**
+			 * Extension point right next to the door graphic — add-ons (Adventura
+			 * Pro) render a related field here (e.g. the "after opening" image) so
+			 * it sits beside the door graphic instead of at the end of the editor.
+			 *
+			 * @param WP_Post $post        The door post.
+			 * @param int     $door_img_id Current door-graphic attachment id.
+			 */
+			do_action( 'advk_door_after_door_image', $post, $door_img_id );
+			?>
 		</div>
 
 		<div class="advk-prizes-section"<?php echo $hide_prizes; ?>>
@@ -287,6 +300,13 @@ class ADVK_Doors_CPT {
 			</div>
 		<?php endforeach; ?>
 		<?php
+		/**
+		 * Extension point: add-ons (e.g. Adventura Pro) can render extra fields
+		 * at the end of the door editor meta box.
+		 *
+		 * @param WP_Post $post The door post being edited.
+		 */
+		do_action( 'advk_door_meta_box_after', $post );
 	}
 
 	/**
@@ -298,7 +318,7 @@ class ADVK_Doors_CPT {
 	 * @param array      $p Prize row (title/text/value/image_id).
 	 * @return string HTML.
 	 */
-	private static function prize_row_html( $i, $p ) {
+	public static function prize_row_html( $i, $p ) {
 		$title = isset( $p['title'] ) ? (string) $p['title'] : '';
 		$text  = isset( $p['text'] ) ? (string) $p['text'] : '';
 		$value = isset( $p['value'] ) ? (string) $p['value'] : '';
@@ -455,6 +475,14 @@ class ADVK_Doors_CPT {
 			);
 		}
 		update_post_meta( $post_id, '_advk_quiz', $quiz_out );
+
+		/**
+		 * Extension point: add-ons can persist their own door meta here. Fires
+		 * after the door nonce/capability checks and the core meta have been saved.
+		 *
+		 * @param int $post_id The door post id.
+		 */
+		do_action( 'advk_door_save', $post_id );
 	}
 
 	public function columns( $columns ) {

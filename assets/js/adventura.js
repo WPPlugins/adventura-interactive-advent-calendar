@@ -523,10 +523,10 @@
 				shellChildren.push( h( 'div', { class: 'cal-credit' },
 					h( 'a', {
 						class: 'cal-credit-link',
-						href: 'https://dimendia.de/apps.html',
+						href: settings.creditUrl || 'https://dimendia.de/apps.html',
 						target: '_blank',
 						rel: 'noopener nofollow'
-					}, 'Adventura Plugin by DIMENDIA' )
+					}, settings.creditText || 'Adventura Plugin by DIMENDIA' )
 				) );
 			}
 			root.appendChild( h.apply( null, [ 'div', { class: 'cal-shell' } ].concat( shellChildren ) ) );
@@ -537,12 +537,14 @@
 			var done = completed.has( d.day );
 			var locked = state === 'future' && ! settings.adminPreview;
 			var doorStyle = settings.doorStyle || 'classic';
-			var hasImg = !! ( d.image && String( d.image ).length );
+			// Pro: an optional "opened" graphic replaces the tile once the door is done.
+			var faceImg = ( done && d.imageOpened && String( d.imageOpened ).length ) ? d.imageOpened : d.image;
+			var hasImg = !! ( faceImg && String( faceImg ).length );
 			var cls = 'door door--' + doorStyle + ( hasImg ? ' door--custom' : '' ) + ' state--' + state + ( done ? ' is-done' : '' );
 
 			var face = h( 'span', {
 				class: 'door-face',
-				style: hasImg ? ( 'background-image:url("' + encodeURI( d.image ) + '")' ) : null
+				style: hasImg ? ( 'background-image:url("' + encodeURI( faceImg ) + '")' ) : null
 			} );
 			if ( ! hasImg && done && doorStyle !== 'ornament' ) {
 				face.appendChild( h( 'span', { class: 'topbar' } ) );
@@ -636,7 +638,8 @@
 		var idx = 0;
 		var answers = {};            // qIndex -> selectedIndex
 		var followed = new Set();
-		var form = { first: '', last: '', email: '', consent: false, hp: '', newsletter: false, reminder: false, turnstileToken: '' };
+		var form = { first: '', last: '', email: '', consent: false, hp: '', newsletter: false, reminder: false, turnstileToken: '', extra: {} };
+		var extraFields = Array.isArray( settings.extraFields ) ? settings.extraFields : []; // Pro: custom form fields
 		var touched = false;
 		var submitting = false;
 		var losnr = '';
@@ -685,6 +688,12 @@
 			if ( ! form.last.trim() ) { e.last = t( 'errLast', 'Bitte Nachnamen angeben.' ); }
 			if ( ! EMAIL_RE.test( form.email.trim() ) ) { e.email = t( 'errEmail', 'Bitte gültige E-Mail angeben.' ); }
 			if ( ! form.consent ) { e.consent = t( 'errConsent', 'Bitte Datenschutz bestätigen.' ); }
+			extraFields.forEach( function ( f ) {
+				if ( ! f || ! f.required ) { return; }
+				var v = form.extra[ f.key ];
+				var empty = ( f.type === 'checkbox' ) ? ! v : ( v == null || String( v ).trim() === '' );
+				if ( empty ) { e[ 'extra_' + f.key ] = fmt( t( 'errRequiredField', 'Bitte „%s“ ausfüllen.' ), f.label ); }
+			} );
 			return e;
 		}
 
@@ -724,6 +733,7 @@
 			payload.append( 'action', 'advk_submit' );
 			payload.append( 'nonce', DATA.nonce || '' );
 			payload.append( 'day', data.day );
+			payload.append( 'calendar', ( DATA.settings && DATA.settings.calendar ) ? DATA.settings.calendar : '' );
 			payload.append( 'first', form.first );
 			payload.append( 'last', form.last );
 			payload.append( 'email', form.email );
@@ -735,6 +745,7 @@
 			payload.append( 'newsletter', form.newsletter ? '1' : '0' );
 			payload.append( 'reminder', form.reminder ? '1' : '0' );
 			payload.append( 'turnstile_token', form.turnstileToken || '' );
+			payload.append( 'extra', JSON.stringify( form.extra || {} ) );
 			if ( inboundRef ) { payload.append( 'ref', inboundRef ); }
 
 			fetch( DATA.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: payload } )
@@ -965,6 +976,40 @@
 					h( 'label', { html: esc( t( 'labelEmail', 'E-Mail-Adresse' ) ) + reqStar } ), email,
 					showErr( 'email' ) ? h( 'div', { class: 'err-msg', text: e.email } ) : null
 				) );
+
+				// Pro: custom participation-form fields.
+				extraFields.forEach( function ( f ) {
+					if ( ! f || ! f.key ) { return; }
+					var star = f.required ? reqStar : '';
+					var ekey = 'extra_' + f.key;
+					var ctrl;
+					if ( f.type === 'textarea' ) {
+						ctrl = h( 'textarea', { onInput: function ( ev ) { form.extra[ f.key ] = ev.target.value; } } );
+						ctrl.value = form.extra[ f.key ] || '';
+					} else if ( f.type === 'select' ) {
+						ctrl = h( 'select', { onChange: function ( ev ) { form.extra[ f.key ] = ev.target.value; } } );
+						ctrl.appendChild( h( 'option', { value: '' }, document.createTextNode( '—' ) ) );
+						( f.options || [] ).forEach( function ( opt ) {
+							var o = h( 'option', { value: opt }, document.createTextNode( opt ) );
+							if ( ( form.extra[ f.key ] || '' ) === opt ) { o.selected = true; }
+							ctrl.appendChild( o );
+						} );
+					} else if ( f.type === 'checkbox' ) {
+						ctrl = h( 'input', { type: 'checkbox', onChange: function ( ev ) { form.extra[ f.key ] = ev.target.checked; } } );
+						ctrl.checked = !! form.extra[ f.key ];
+						frag.appendChild( h( 'label', { class: 'consent optin' }, ctrl, h( 'span', { html: esc( f.label ) + star } ) ) );
+						if ( showErr( ekey ) ) { frag.appendChild( h( 'div', { class: 'err-msg', text: e[ ekey ] } ) ); }
+						return;
+					} else {
+						var itype = ( f.type === 'email' || f.type === 'number' ) ? f.type : 'text';
+						ctrl = h( 'input', { type: itype, value: form.extra[ f.key ] || '', class: showErr( ekey ) ? 'invalid' : '',
+							onInput: function ( ev ) { form.extra[ f.key ] = ev.target.value; } } );
+					}
+					frag.appendChild( h( 'div', { class: 'field' },
+						h( 'label', { html: esc( f.label ) + star } ), ctrl,
+						showErr( ekey ) ? h( 'div', { class: 'err-msg', text: e[ ekey ] } ) : null
+					) );
+				} );
 
 				// Honeypot — hidden from humans, irresistible to bots.
 				var hpField = h( 'div', { class: 'advk-hp', 'aria-hidden': 'true' },

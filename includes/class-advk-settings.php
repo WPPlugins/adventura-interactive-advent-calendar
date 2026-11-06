@@ -371,15 +371,20 @@ class ADVK_Settings {
 		$width_opts  = array( 'compact' => 'Kompakt', 'normal' => 'Normal', 'wide' => 'Breit', 'full' => 'Volle Breite' );
 		$quiz_opts   = array( 'guided' => 'Geführt (eine Frage pro Schritt)', 'single' => 'Eine Seite (alle Fragen)' );
 		?>
-		<div class="wrap advk-wrap advk-settings-layout">
-			<h1><?php esc_html_e( 'Adventura — Einstellungen', 'adventura-interactive-advent-calendar' ); ?></h1>
-
-			<div class="advk-settings-grid">
-			<div class="advk-settings-main">
-			<form method="post" action="options.php">
+		<div class="wrap advk-wrap advk-wrap--wide advk-settings">
+			<div class="advk-ph">
+				<div>
+					<div class="advk-ph-eyebrow"><?php esc_html_e( 'Alle Optionen, nach Themen sortiert', 'adventura-interactive-advent-calendar' ); ?></div>
+					<h1><?php esc_html_e( 'Einstellungen', 'adventura-interactive-advent-calendar' ); ?></h1>
+				</div>
+			</div>
+			<form method="post" action="options.php" class="advk-settings-form">
 				<?php settings_fields( 'advk_settings_group' ); ?>
+				<div class="advk-set-layout">
+					<?php $this->render_settings_nav(); ?>
+					<div class="advk-set-body">
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-look" data-sec="look">
 					<h2><?php esc_html_e( 'Darstellung', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -526,7 +531,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-colors" data-sec="colors">
 					<h2><?php esc_html_e( 'Eigene Farben', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Wirksam, wenn oben das Theme „Eigene Farben“ gewählt ist.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<table class="form-table" role="presentation">
@@ -549,7 +554,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-type" data-sec="type">
 					<h2><?php esc_html_e( 'Kalender-Typ', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Für andere Anlässe (z. B. Ostern): Anzahl, Bezeichnung und Freischaltung anpassen.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<table class="form-table" role="presentation">
@@ -608,7 +613,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-texts" data-sec="texts">
 					<h2><?php esc_html_e( 'Texte & Ablauf', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -644,7 +649,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-part" data-sec="part">
 					<h2><?php esc_html_e( 'Teilnahme', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -670,7 +675,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-spam" data-sec="spam">
 					<h2><?php esc_html_e( 'Spam- & Cheat-Schutz', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -696,7 +701,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-turnstile" data-sec="turnstile">
 					<h2><?php esc_html_e( 'Cloudflare Turnstile', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Datenschutzfreundliche Bot-Prüfung (kein Google). Zusätzlich zu Honeypot/Zeitfalle. Keys kostenlos im Cloudflare-Dashboard unter „Turnstile“ erstellen.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<table class="form-table" role="presentation">
@@ -718,7 +723,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-maildesign" data-sec="maildesign">
 					<h2><?php esc_html_e( 'E-Mail-Design', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Logo und Fußzeile für alle versendeten E-Mails (Bestätigung, Erinnerung, Gewinner).', 'adventura-interactive-advent-calendar' ); ?></p>
 					<table class="form-table" role="presentation">
@@ -752,7 +757,7 @@ class ADVK_Settings {
 					<iframe id="advk-mail-preview" title="<?php echo esc_attr__( 'E-Mail-Vorschau', 'adventura-interactive-advent-calendar' ); ?>" style="display:none;width:100%;max-width:640px;height:560px;border:1px solid #dcd6cc;border-radius:8px;background:#fff;"></iframe>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-confirm" data-sec="confirm">
 					<h2><?php esc_html_e( 'E-Mail-Bestätigung', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -795,7 +800,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-news" data-sec="news">
 					<h2><?php esc_html_e( 'Newsletter-Anbindung', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -839,7 +844,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-remind" data-sec="remind">
 					<h2><?php esc_html_e( 'Erinnerungs-E-Mail', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -873,7 +878,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-ref" data-sec="ref">
 					<h2><?php esc_html_e( 'Einladen & Empfehlen', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -886,7 +891,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-donate" data-sec="donate">
 					<h2><?php esc_html_e( 'Spenden / Extra-Chancen', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Den Spenden-Link je Türchen legst du beim Türchen-Bearbeiten fest. Spenden werden manuell erfasst: unter „Teilnahmen“ trägst du je Teilnehmer den Betrag ein. Jede Spende ergibt ein Zusatzlos (doppelte Chance); ab dem Direktgewinn-Betrag gibt es einen garantierten Gewinn.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<table class="form-table" role="presentation">
@@ -906,7 +911,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-drawset" data-sec="drawset">
 					<h2><?php esc_html_e( 'Auslosung', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
@@ -927,10 +932,7 @@ class ADVK_Settings {
 					</table>
 				</div>
 
-				<?php submit_button(); ?>
-			</form>
-
-			<div class="advk-card">
+				<div class="advk-card advk-set-section" id="advk-sec-embed" data-sec="embed">
 				<h2><?php esc_html_e( 'Verwendung', 'adventura-interactive-advent-calendar' ); ?></h2>
 
 				<h3 style="margin-top:0;"><?php esc_html_e( 'Kalender einbinden', 'adventura-interactive-advent-calendar' ); ?></h3>
@@ -960,17 +962,79 @@ class ADVK_Settings {
 					<?php esc_html_e( 'Es werden nur ausgeloste bzw. manuell markierte Gewinner angezeigt.', 'adventura-interactive-advent-calendar' ); ?>
 				</p>
 			</div>
-			</div><!-- .advk-settings-main -->
-
-			<aside class="advk-settings-side">
-				<div class="advk-card advk-preview-card">
+			<div class="advk-card advk-set-section advk-preview-card" id="advk-sec-vorschau" data-sec="vorschau">
 					<h2><?php esc_html_e( 'Live-Vorschau', 'adventura-interactive-advent-calendar' ); ?></h2>
 					<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Aktualisiert sich sofort bei Änderungen an Theme, Farben, Layout und Texten. Speichern nicht vergessen.', 'adventura-interactive-advent-calendar' ); ?></p>
 					<div id="advk-preview" class="advk-preview"></div>
 				</div>
-			</aside>
-			</div><!-- .advk-settings-grid -->
+							</div><!-- .advk-set-body -->
+				</div><!-- .advk-set-layout -->
+				<div class="advk-savebar">
+					<span class="advk-savebar-msg"><?php esc_html_e( 'Alle Änderungen gespeichert', 'adventura-interactive-advent-calendar' ); ?></span>
+					<button type="submit" class="button button-primary advk-savebar-btn"><?php esc_html_e( 'Speichern', 'adventura-interactive-advent-calendar' ); ?></button>
+				</div>
+			</form>
+			<script>
+			( function () {
+				var sections = document.querySelectorAll( '.advk-set-section' );
+				var items = document.querySelectorAll( '.advk-set-navitem' );
+				function show( id ) {
+					sections.forEach( function ( s ) { s.style.display = ( s.getAttribute( 'data-sec' ) === id ) ? '' : 'none'; } );
+					items.forEach( function ( b ) { b.classList.toggle( 'is-active', b.getAttribute( 'data-go' ) === id ); } );
+				}
+				document.querySelectorAll( '.advk-set-nav' ).forEach( function ( nav ) {
+					nav.addEventListener( 'click', function ( e ) { var b = e.target.closest( '.advk-set-navitem' ); if ( ! b ) { return; } show( b.getAttribute( 'data-go' ) ); } );
+				} );
+				show( 'look' );
+				var form = document.querySelector( '.advk-settings-form' );
+				var msg = document.querySelector( '.advk-savebar-msg' );
+				function dirty() { if ( msg ) { msg.textContent = <?php echo wp_json_encode( __( 'Ungespeicherte Änderungen', 'adventura-interactive-advent-calendar' ) ); ?>; msg.classList.add( 'is-dirty' ); } }
+				if ( form ) { form.addEventListener( 'input', dirty ); form.addEventListener( 'change', dirty ); }
+			} )();
+			</script>
 		</div>
 		<?php
+	}
+
+	/** Grouped section navigation for the redesigned settings page. */
+	private function render_settings_nav() {
+		$groups = array(
+			__( 'Kalender', 'adventura-interactive-advent-calendar' ) => array(
+				'look'     => __( 'Darstellung', 'adventura-interactive-advent-calendar' ),
+				'colors'   => __( 'Eigene Farben', 'adventura-interactive-advent-calendar' ),
+				'type'     => __( 'Kalender-Typ', 'adventura-interactive-advent-calendar' ),
+				'texts'    => __( 'Texte & Ablauf', 'adventura-interactive-advent-calendar' ),
+				'vorschau' => __( 'Live-Vorschau', 'adventura-interactive-advent-calendar' ),
+			),
+			__( 'Teilnahme', 'adventura-interactive-advent-calendar' ) => array(
+				'part'      => __( 'Teilnahme', 'adventura-interactive-advent-calendar' ),
+				'spam'      => __( 'Spam-Schutz', 'adventura-interactive-advent-calendar' ),
+				'turnstile' => __( 'Turnstile', 'adventura-interactive-advent-calendar' ),
+			),
+			__( 'E-Mails', 'adventura-interactive-advent-calendar' ) => array(
+				'maildesign' => __( 'E-Mail-Design', 'adventura-interactive-advent-calendar' ),
+				'confirm'    => __( 'Bestätigung', 'adventura-interactive-advent-calendar' ),
+				'news'       => __( 'Newsletter', 'adventura-interactive-advent-calendar' ),
+				'remind'     => __( 'Erinnerung', 'adventura-interactive-advent-calendar' ),
+			),
+			__( 'Aktionen', 'adventura-interactive-advent-calendar' ) => array(
+				'ref'     => __( 'Empfehlungen', 'adventura-interactive-advent-calendar' ),
+				'donate'  => __( 'Spenden', 'adventura-interactive-advent-calendar' ),
+				'drawset' => __( 'Auslosung', 'adventura-interactive-advent-calendar' ),
+			),
+			__( 'Einbinden', 'adventura-interactive-advent-calendar' ) => array(
+				'embed' => __( 'Shortcodes', 'adventura-interactive-advent-calendar' ),
+			),
+		);
+		echo '<nav class="advk-set-nav">';
+		foreach ( $groups as $gtitle => $items ) {
+			echo '<div class="advk-set-navgroup">';
+			echo '<span class="advk-set-navtitle">' . esc_html( $gtitle ) . '</span>';
+			foreach ( $items as $id => $label ) {
+				printf( '<button type="button" class="advk-set-navitem" data-go="%s">%s</button>', esc_attr( $id ), esc_html( $label ) );
+			}
+			echo '</div>';
+		}
+		echo '</nav>';
 	}
 }

@@ -3,7 +3,7 @@
  * Plugin Name:       Adventura – Interactive Advent Calendar
  * Plugin URI:        https://www.dimendia.de/apps.html
  * Description:        Interactive advent calendar with 24 doors: sponsor, prize, quiz, optional social step and entry form. Entries are stored and evaluated in the admin area.
- * Version:           1.3.6
+ * Version:           1.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            DIMENDIA - webdesign & internetdienstleistungen
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVK_VERSION', '1.3.6' );
+define( 'ADVK_VERSION', '1.4.0' );
 define( 'ADVK_FILE', __FILE__ );
 define( 'ADVK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVK_URL', plugin_dir_url( __FILE__ ) );
@@ -38,6 +38,10 @@ require_once ADVK_DIR . 'includes/class-advk-block.php';
 require_once ADVK_DIR . 'includes/class-advk-privacy.php';
 require_once ADVK_DIR . 'includes/class-advk-newsletter.php';
 require_once ADVK_DIR . 'includes/class-advk-reminders.php';
+require_once ADVK_DIR . 'includes/class-advk-upsell.php';
+require_once ADVK_DIR . 'includes/class-advk-admin-ui.php';
+require_once ADVK_DIR . 'includes/class-advk-doors-admin.php';
+require_once ADVK_DIR . 'includes/class-advk-door-editor.php';
 require_once ADVK_DIR . 'includes/class-advk-plugin.php';
 
 /**

@@ -48,6 +48,20 @@ final class ADVK_Plugin {
 		$winners = new ADVK_Winners();
 		$winners->hooks();
 
+		// Redesigned admin chrome (branded navigation + "Mitternacht" theme).
+		if ( is_admin() ) {
+			$admin_ui = new ADVK_Admin_UI();
+			$admin_ui->hooks();
+
+			// Custom "Türchen" overview page (grid/list of door cards).
+			$doors_admin = new ADVK_Doors_Admin();
+			$doors_admin->hooks();
+
+			// Custom door editor (replaces the native CPT edit screen).
+			$door_editor = new ADVK_Door_Editor();
+			$door_editor->hooks();
+		}
+
 		// Confirmation / notification e-mails.
 		$emails = new ADVK_Emails();
 		$emails->hooks();
@@ -68,6 +82,10 @@ final class ADVK_Plugin {
 		$reminders = new ADVK_Reminders();
 		$reminders->hooks();
 
+		// "Go Pro" pointer (auto-hides when the Pro add-on is active).
+		$upsell = new ADVK_Upsell();
+		$upsell->hooks();
+
 		// Run on both admin and front end so the schema is migrated before any
 		// frontend entry is stored after an in-place update (the version check
 		// makes this a no-op once migrated).
@@ -85,6 +103,15 @@ final class ADVK_Plugin {
 		if ( ADVK_VERSION !== $installed ) {
 			ADVK_Entries::create_table();
 			update_option( 'advk_db_version', ADVK_VERSION );
+		}
+
+		// Schema revision is tracked separately from the plugin version so table
+		// migrations (e.g. the `calendar` column) still run after an in-place
+		// update that keeps the same version string. dbDelta only adds what is
+		// missing, so this is a no-op once migrated.
+		if ( (int) get_option( 'advk_db_schema', 0 ) < ADVK_Entries::SCHEMA ) {
+			ADVK_Entries::create_table();
+			update_option( 'advk_db_schema', ADVK_Entries::SCHEMA );
 		}
 	}
 }
