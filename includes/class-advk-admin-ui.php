@@ -16,9 +16,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ADVK_Admin_UI {
 
 	public function hooks() {
-		add_filter( 'admin_body_class', array( $this, 'body_class' ) );
+		// Priorität 9999, damit unsere Klasse NACH jedem Security-/Admin-Plugin oder
+		// angepassten Admin-Theme angehängt wird, das den Admin-Body-Class-String
+		// umschreibt (manche ersetzen ihn komplett → unsere Klasse fiel weg und das
+		// zweispaltige Layout brach zusammen).
+		add_filter( 'admin_body_class', array( $this, 'body_class' ), 9999 );
 		add_action( 'in_admin_header', array( $this, 'render_nav' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'fonts' ), 20 );
+		// Zusätzliche Absicherung: Body-Klasse auch per Browser nachsetzen, falls sie
+		// außerhalb des Filters entfernt wird (Output-Buffering, spätes JS). Das
+		// CSS-Layout hat zudem einen body-class-unabhängigen `:has(.advk-side)`-Pfad,
+		// die Oberfläche ist also auch ohne dieses Script bzw. bei deaktiviertem JS korrekt.
+		add_action( 'admin_print_footer_scripts', array( $this, 'ensure_body_class_js' ) );
+	}
+
+	/** Body-Klasse clientseitig nachsetzen; schadet nicht, wenn sie schon da ist. */
+	public function ensure_body_class_js() {
+		if ( ! $this->is_screen() ) {
+			return;
+		}
+		echo "<script>document.body&&document.body.classList.add('advk-admin-screen');</script>\n";
 	}
 
 	/** Whether the current admin screen belongs to Adventura. */

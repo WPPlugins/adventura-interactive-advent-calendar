@@ -574,11 +574,14 @@
    ===================================================================== */
 
 /* Creme page background behind the whole plugin area. */
-body.advk-admin-screen #wpbody-content {
+body.advk-admin-screen #wpbody-content,
+#wpcontent:has(> .advk-side) #wpbody-content {
 	background: #f4eee5;
 }
 body.advk-admin-screen #wpbody-content > .wrap,
-body.advk-admin-screen #wpbody-content > .advk-wrap {
+body.advk-admin-screen #wpbody-content > .advk-wrap,
+#wpcontent:has(> .advk-side) #wpbody-content > .wrap,
+#wpcontent:has(> .advk-side) #wpbody-content > .advk-wrap {
 	margin-top: 0;
 }
 
@@ -597,49 +600,84 @@ body.advk-admin-screen .advk-adminnav-title {
    to the right of the WP admin menu, so we turn it into a flex row. The plugin
    sidebar (rendered first, by in_admin_header) becomes the left column and the
    page body (#wpbody) fills the rest. Works whether the WP menu is expanded or
-   collapsed. admin.css only loads on Adventura screens. */
-body.advk-admin-screen #wpcontent {
-	display: flex;
-	align-items: flex-start;
-	padding-left: 0;
+   collapsed. admin.css only loads on Adventura screens.
+
+   IMPORTANT: the layout is anchored on the PRESENCE OF THE SIDEBAR
+   (`#wpcontent:has(> .advk-side)`), NOT on the `advk-admin-screen` body class.
+   Some security/admin plugins and custom admin themes rewrite or replace the
+   admin body-class string, which used to drop our class — then the flex rule
+   never applied and the sidebar rendered full-width with the page content
+   stacked (hidden) below it. `:has()` can't be stripped that way: whenever our
+   sidebar is in the DOM, the shell lays out correctly. The `body.advk-admin-screen`
+   selectors are kept only as a fallback for very old browsers without :has().
+   `!important` additionally defends against a theme forcing these containers. */
+body.advk-admin-screen #wpcontent,
+#wpcontent:has(> .advk-side) {
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: nowrap !important;
+	align-items: flex-start !important;
+	padding-left: 0 !important;
+	float: none !important;
+	box-sizing: border-box;
+	max-width: 100%;
+	background: #f4eee5 !important;
 }
-body.advk-admin-screen #wpcontent { box-sizing: border-box; max-width: 100%; background: #f4eee5; }
-body.advk-admin-screen #wpbody { flex: 1 1 auto; min-width: 0; background: #f4eee5; }
+body.advk-admin-screen #wpbody,
+#wpcontent:has(> .advk-side) > #wpbody {
+	flex: 1 1 auto !important;
+	min-width: 0;
+	width: auto !important;
+	float: none !important;
+	background: #f4eee5 !important;
+}
 /* border-box so the horizontal padding never widens the box beyond its column
    (which would force the whole page to scroll sideways). */
 body.advk-admin-screen #wpbody,
-body.advk-admin-screen #wpbody-content {
+body.advk-admin-screen #wpbody-content,
+#wpcontent:has(> .advk-side) #wpbody,
+#wpcontent:has(> .advk-side) #wpbody-content {
 	box-sizing: border-box;
 	max-width: 100%;
 }
 /* Fill the creme background all the way down (min-height = viewport minus bar). */
-body.advk-admin-screen #wpbody-content {
-	background: #f4eee5;
+body.advk-admin-screen #wpbody-content,
+#wpcontent:has(> .advk-side) #wpbody-content {
+	background: #f4eee5 !important;
 	min-height: calc(100vh - 32px);
 	padding: 14px 28px 60px 28px;
+	float: none !important;
+	width: auto !important;
 }
 /* The WordPress footer ("Vertrauen in WordPress …") would sit behind the plugin
    sidebar — hide it on these focused screens. */
-body.advk-admin-screen #wpfooter { display: none; }
+body.advk-admin-screen #wpfooter,
+#wpwrap:has(.advk-side) #wpfooter { display: none; }
 /* Neutralise WordPress's own tiny .wrap margins so our padding sets the gap. */
 body.advk-admin-screen #wpbody-content > .wrap,
-body.advk-admin-screen #wpbody-content > .advk-wrap { margin-left: 0; margin-right: 0; max-width: 100%; }
+body.advk-admin-screen #wpbody-content > .advk-wrap,
+#wpcontent:has(> .advk-side) #wpbody-content > .wrap,
+#wpcontent:has(> .advk-side) #wpbody-content > .advk-wrap { margin-left: 0; margin-right: 0; max-width: 100%; }
 
 /* Declutter: the plugin's own sidebar replaces the WP sub-menu under
    "Adventura", so hide that sub-menu (pages stay reachable via the sidebar). */
-body.advk-admin-screen #adminmenu li.toplevel_page_advk-dashboard ul.wp-submenu { display: none; }
+body.advk-admin-screen #adminmenu li.toplevel_page_advk-dashboard ul.wp-submenu,
+body:has(.advk-side) #adminmenu li.toplevel_page_advk-dashboard ul.wp-submenu { display: none; }
 
 .advk-side {
-	flex: 0 0 232px;
+	flex: 0 0 232px !important;
+	width: 232px !important;
+	max-width: 232px !important;
 	align-self: flex-start;
 	position: sticky;
 	top: 32px;
 	height: calc(100vh - 32px);
-	background: #231c17;
+	background: #231c17 !important;
 	border-right: 1px solid #17110d;
 	color: #f6efe6;
-	display: flex;
+	display: flex !important;
 	flex-direction: column;
+	float: none !important;
 	padding: 24px 20px 24px 24px;
 	gap: 26px;
 	overflow-y: auto;
@@ -709,10 +747,11 @@ body.advk-admin-screen #adminmenu li.toplevel_page_advk-dashboard ul.wp-submenu 
 
 /* Mobile: stack the sidebar above the content as a horizontal bar. */
 @media (max-width: 782px) {
-	body.advk-admin-screen #wpcontent { flex-direction: column; }
+	body.advk-admin-screen #wpcontent { flex-direction: column !important; }
 	.advk-side {
-		flex: none;
-		width: auto;
+		flex: none !important;
+		width: auto !important;
+		max-width: none !important;
 		height: auto;
 		position: static;
 		border-right: 0;

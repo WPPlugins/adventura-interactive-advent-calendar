@@ -583,9 +583,13 @@
 		function openFlow( data ) {
 			new DoorFlow( appEl, data, settings, function ( day ) {
 				markComplete( day );
-				confettiBurst();
-				if ( settings.sound ) { playMelody( settings.melody ); }
-				renderCalendar();
+				// Redraw the grid FIRST so the tile immediately shows the "opened"
+				// graphic + done state. The celebratory effects are secondary and
+				// must never block the redraw (a throw in confetti/audio would
+				// otherwise leave the tile stale until a reload).
+				try { renderCalendar(); } catch ( e ) {}
+				try { confettiBurst(); } catch ( e ) {}
+				try { if ( settings.sound ) { playMelody( settings.melody ); } } catch ( e ) {}
 			} );
 		}
 
@@ -623,8 +627,14 @@
 			if ( data.donateUrl ) {
 				steps.push( { type: 'donate' } );
 			}
-			if ( quizMode === 'single' ) {
-				steps.push( { type: 'quizAll' } );
+			// 'off' (Adventura Pro) removes the quiz entirely — the flow skips
+			// straight to the social/form steps. 'single' shows every question on
+			// one page; default ('guided') is one question per step. Note: even in
+			// 'single'/'guided', a door with an empty quiz array yields no quiz steps.
+			if ( quizMode === 'off' ) {
+				// no quiz steps
+			} else if ( quizMode === 'single' ) {
+				if ( quiz.length ) { steps.push( { type: 'quizAll' } ); }
 			} else {
 				quiz.forEach( function ( _, i ) { steps.push( { type: 'quiz', qIndex: i } ); } );
 			}

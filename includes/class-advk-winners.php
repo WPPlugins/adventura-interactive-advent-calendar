@@ -233,6 +233,17 @@ class ADVK_Winners {
 				$pool[] = $id; // extra lot
 			}
 		}
+		/**
+		 * Filters the weighted draw pool (a list of entry ids where repeats = more
+		 * lots / higher odds). Add-ons (Adventura Pro) use this to give e.g.
+		 * referrers extra lots.
+		 *
+		 * @param int[]       $pool Draw pool (ids, repeated for extra lots).
+		 * @param int[]       $rest Unique eligible ids (after direct wins).
+		 * @param int         $day  Door day.
+		 * @param string|null $cal  Calendar slug.
+		 */
+		$pool = array_values( (array) apply_filters( 'advk_draw_pool', $pool, $rest, (int) $day, $cal ) );
 		$picked = array();
 		while ( count( $picked ) < $winner_count && ! empty( $pool ) ) {
 			$k  = wp_rand( 0, count( $pool ) - 1 );

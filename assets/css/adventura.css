@@ -200,7 +200,10 @@
 
 /* custom per-door image: the uploaded graphic fills the tile (clipped to the
    chosen shape), with a subtle scrim so the day number stays legible on top. */
-.advk-app .door--custom .door-face { background-size: cover; background-position: center;
+/* Show the WHOLE uploaded graphic (no weird zoom/crop). Square images fill the
+   tile exactly; other ratios are letterboxed on the tile colour instead of
+   being cropped by "cover". */
+.advk-app .door--custom .door-face { background-size: contain; background-position: center;
 	background-repeat: no-repeat; border-color: transparent; }
 .advk-app .door--custom .door-face::after { content:""; position:absolute; inset:0; z-index:1;
 	border-radius: inherit; background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,.42)); }
@@ -213,10 +216,13 @@
 .advk-app .door--custom.state--future .door-face { opacity:.8; }
 .advk-app .door--custom.state--future .door-num { color:#fff; }
 
-/* state: today */
-.advk-app .door.state--today .door-face { background: var(--accent);
+/* state: today — NOT for custom-image doors (the `background` shorthand would
+   reset their background-size and crop the graphic; they keep contain instead). */
+.advk-app .door:not(.door--custom).state--today .door-face { background: var(--accent);
 	box-shadow: 0 14px 30px -12px var(--accent), 0 2px 8px -2px rgba(40,20,10,.25);
 	border-color: transparent; }
+.advk-app .door--custom.state--today .door-face {
+	box-shadow: 0 14px 30px -12px var(--accent), 0 2px 8px -2px rgba(40,20,10,.25); }
 .advk-app .door.state--today .door-num { color: var(--accent-ink); }
 .advk-app .door.state--today .gift-v, .advk-app .door.state--today .gift-h { background: rgba(255,255,255,.85); }
 .advk-app .door.state--today { animation: advk-today-bob 3.4s ease-in-out infinite; }
@@ -227,8 +233,9 @@
 	letter-spacing:1.2px; text-transform:uppercase; padding:4px 11px; border-radius:999px;
 	box-shadow:0 6px 16px -4px rgba(0,0,0,.4); white-space:nowrap; }
 
-/* state: future (locked) */
-.advk-app .door.state--future .door-face { background: transparent; box-shadow:none;
+/* state: future (locked) — NOT for custom-image doors (keep their graphic
+   contained instead of letting the `background` shorthand reset the size). */
+.advk-app .door:not(.door--custom).state--future .door-face { background: transparent; box-shadow:none;
 	border:1.5px dashed color-mix(in oklab, var(--ink) 22%, transparent); }
 .advk-app .door--ornament.state--future .door-face,
 .advk-app .door--gift.state--future .door-face { border-style: dashed; }

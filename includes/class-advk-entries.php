@@ -470,7 +470,17 @@ class ADVK_Entries {
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is a fixed literal; values bound via $prep.
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE {$where}", $prep ) );
-		return array_map( 'intval', (array) $ids );
+		$ids = array_map( 'intval', (array) $ids );
+		/**
+		 * Filters the eligible entry ids for a draw. Add-ons (Adventura Pro) use
+		 * this to exclude e.g. previous winners.
+		 *
+		 * @param int[]       $ids          Eligible entry ids.
+		 * @param int         $day          Door day.
+		 * @param bool        $correct_only Only fully-correct entries.
+		 * @param string|null $calendar     Calendar slug (null = all).
+		 */
+		return array_map( 'intval', (array) apply_filters( 'advk_eligible_ids', $ids, (int) $day, (bool) $correct_only, $calendar ) );
 	}
 
 	/** @return array Donation amounts: [ entry_id => amount (float) ]. */

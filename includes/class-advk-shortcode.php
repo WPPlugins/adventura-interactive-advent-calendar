@@ -147,9 +147,23 @@ class ADVK_Shortcode {
 	public function register_assets() {
 		// Fonts are bundled locally (no Google CDN request) for DSGVO /
 		// WordPress.org compliance.
-		wp_register_style( 'advk-fonts', ADVK_URL . 'assets/css/fonts.css', array(), ADVK_VERSION );
-		wp_register_style( 'advk-frontend', ADVK_URL . 'assets/css/adventura.css', array( 'advk-fonts' ), ADVK_VERSION );
-		wp_register_script( 'advk-frontend', ADVK_URL . 'assets/js/adventura.js', array(), ADVK_VERSION, true );
+		wp_register_style( 'advk-fonts', ADVK_URL . 'assets/css/fonts.css', array(), $this->asset_ver( 'assets/css/fonts.css' ) );
+		wp_register_style( 'advk-frontend', ADVK_URL . 'assets/css/adventura.css', array( 'advk-fonts' ), $this->asset_ver( 'assets/css/adventura.css' ) );
+		wp_register_script( 'advk-frontend', ADVK_URL . 'assets/js/adventura.js', array(), $this->asset_ver( 'assets/js/adventura.js' ), true );
+	}
+
+	/**
+	 * Cache-busting version for an asset: the file's modification time, so the
+	 * ?ver= changes whenever the file content changes (even without a plugin
+	 * version bump). Falls back to the plugin version if the file is missing.
+	 *
+	 * @param string $rel Path relative to the plugin directory.
+	 * @return string
+	 */
+	private function asset_ver( $rel ) {
+		$path = ADVK_DIR . $rel;
+		$mtime = file_exists( $path ) ? filemtime( $path ) : 0;
+		return $mtime ? (string) $mtime : ADVK_VERSION;
 	}
 
 	/**
@@ -159,19 +173,37 @@ class ADVK_Shortcode {
 	 * @return string Inline CSS (without the surrounding selector).
 	 */
 	private function custom_css_vars( $opts ) {
-		$map = array(
-			'--bg'       => $opts['custom_bg'],
-			'--bg-2'     => $opts['custom_bg'],
-			'--ink'      => $opts['custom_ink'],
-			'--accent'   => $opts['custom_accent'],
-			'--accent-2' => $opts['custom_accent2'],
+		$bg      = sanitize_hex_color( (string) ( isset( $opts['custom_bg'] ) ? $opts['custom_bg'] : '' ) );
+		$ink     = sanitize_hex_color( (string) ( isset( $opts['custom_ink'] ) ? $opts['custom_ink'] : '' ) );
+		$accent  = sanitize_hex_color( (string) ( isset( $opts['custom_accent'] ) ? $opts['custom_accent'] : '' ) );
+		$accent2 = sanitize_hex_color( (string) ( isset( $opts['custom_accent2'] ) ? $opts['custom_accent2'] : '' ) );
+		if ( ! $bg )  { $bg  = '#f4ede3'; }
+		if ( ! $ink ) { $ink = '#2a211c'; }
+
+		// Derive a full, coherent palette from just the four user colours using
+		// CSS color-mix — so "Eigene Farben" works for LIGHT and DARK backgrounds
+		// (surfaces/tiles/lines follow the background instead of staying light).
+		$vars = array(
+			'--bg'        => $bg,
+			'--bg-2'      => "color-mix(in oklab, {$bg} 90%, {$ink})",
+			'--ink'       => $ink,
+			'--ink-soft'  => "color-mix(in oklab, {$ink} 62%, {$bg})",
+			'--surface'   => "color-mix(in oklab, {$bg} 82%, #ffffff)",
+			'--surface-2' => "color-mix(in oklab, {$bg} 88%, {$ink})",
+			'--line'      => "color-mix(in oklab, {$bg} 80%, {$ink})",
+			'--tile'      => "color-mix(in oklab, {$bg} 85%, #ffffff)",
+			'--tile-ink'  => $ink,
 		);
+		if ( $accent ) {
+			$vars['--accent']     = $accent;
+			$vars['--accent-ink'] = '#ffffff';
+		}
+		if ( $accent2 ) {
+			$vars['--accent-2'] = $accent2;
+		}
 		$parts = array();
-		foreach ( $map as $var => $val ) {
-			$hex = sanitize_hex_color( (string) $val );
-			if ( $hex ) {
-				$parts[] = $var . ':' . $hex;
-			}
+		foreach ( $vars as $var => $val ) {
+			$parts[] = $var . ':' . $val;
 		}
 		return implode( ';', $parts );
 	}
@@ -360,6 +392,20 @@ class ADVK_Shortcode {
 		$calendar   = ADVK_Data::normalize_calendar( $atts['calendar'] );
 
 		$doors = ADVK_Data::get_calendar( $calendar );
+
+		/**
+		 * Final quiz mode handed to the frontend.
+		 *
+		 * Free supports 'guided' (one question per step) and 'single' (all on one
+		 * page). Adventura Pro can return 'off' here to remove the quiz entirely
+		 * (no quiz steps are built, the flow goes straight to the form). Any value
+		 * other than a non-empty string falls back to the validated $quiz_mode.
+		 *
+		 * @param string $quiz_mode Validated mode ('guided'|'single').
+		 * @param string $calendar  Calendar slug being rendered.
+		 */
+		$quiz_mode = apply_filters( 'advk_quiz_mode', $quiz_mode, $calendar );
+		$quiz_mode = ( is_string( $quiz_mode ) && '' !== $quiz_mode ) ? $quiz_mode : 'guided';
 
 		$data = array(
 			'doors'   => $this->public_doors( $doors ),

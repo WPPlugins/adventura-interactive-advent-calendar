@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,14 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.4.1 =
+* Fix: the admin layout no longer collapses when another plugin or theme rewrites the admin body class — the two-column layout now anchors on the sidebar itself (CSS :has()), with the body class also set at priority 9999 and a JS fallback.
+* Fix: in the "single" quiz mode an empty "answer all questions" page is no longer shown when a door has no questions.
+* New (developer): filter advk_quiz_mode lets add-ons (Adventura Pro) control the quiz mode, including turning the quiz off entirely.
+* New (developer): draw filters advk_eligible_ids / advk_draw_pool for customising the prize-draw pool.
+* Improvement: calendar tile graphics are cropped consistently (object-fit: contain) and the "after opening" image updates without a page reload.
+* Improvement: front-end assets are cache-busted via filemtime so updates take effect immediately.
 
 = 1.4.0 =
 * New: when extra participation-form fields are active (Adventura Pro), they can now be filled in the "Add participant manually" form too, and their values are shown stacked (label over value) in the entry detail.
