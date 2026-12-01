@@ -12,6 +12,31 @@ class ADVK_Ajax {
 	public function hooks() {
 		add_action( 'wp_ajax_advk_submit', array( $this, 'submit' ) );
 		add_action( 'wp_ajax_nopriv_advk_submit', array( $this, 'submit' ) );
+		// Lightweight, uncached state endpoint: returns the authoritative "today"
+		// day and a fresh submit nonce. The frontend calls this on load so the
+		// calendar stays correct even when a full-page cache (plugin or
+		// Cloudflare/edge) serves an old copy of the page. admin-ajax.php always
+		// sends no-cache headers, so the response is never itself cached.
+		add_action( 'wp_ajax_advk_state', array( $this, 'state' ) );
+		add_action( 'wp_ajax_nopriv_advk_state', array( $this, 'state' ) );
+	}
+
+	/**
+	 * Return the current unlock day + a fresh nonce. No nonce required to read
+	 * this (it exposes only public information: which door is open today).
+	 */
+	public function state() {
+		nocache_headers();
+		$calendar = isset( $_POST['calendar'] )
+			? ADVK_Data::normalize_calendar( wp_unslash( $_POST['calendar'] ) )
+			: ( isset( $_GET['calendar'] ) ? ADVK_Data::normalize_calendar( wp_unslash( $_GET['calendar'] ) ) : '' );
+
+		wp_send_json_success(
+			array(
+				'today' => (int) ADVK_Data::today_day( $calendar ),
+				'nonce' => wp_create_nonce( 'advk_submit' ),
+			)
+		);
 	}
 
 	public function submit() {

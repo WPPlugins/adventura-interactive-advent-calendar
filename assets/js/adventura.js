@@ -24,6 +24,75 @@
 	var STORE_KEY = 'adventura.completed';
 	var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+	/* ------------------------------------------------------------
+	   Cache-proof live state.
+	   A full-page cache (caching plugin or a Cloudflare/edge cache) can serve
+	   logged-out visitors an OLD copy of the page, in which the baked-in "today"
+	   day and the security nonce are both stale: doors then stay locked past
+	   midnight and participation is rejected with an expired token, while a
+	   logged-in admin (who always bypasses the cache) sees everything working.
+	   We therefore treat the baked DATA.today / DATA.nonce only as a first-paint
+	   fallback and refresh both from an UNCACHED admin-ajax call (admin-ajax.php
+	   always sends no-cache headers). The unlock day is additionally derived from
+	   the visitor's own date, so the calendar opens at midnight even before that
+	   call returns. Security is unaffected: the server re-validates the day and
+	   the nonce on submit. */
+	function computeClientToday() {
+		var s = DATA.settings || {};
+		var count = parseInt( s.count, 10 ) || 24;
+		var ov = parseInt( s.todayOverride, 10 ) || 0;
+		if ( ov >= 1 && ov <= count ) { return ov; }
+		var now = new Date();
+		var midnight = new Date( now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0 );
+		if ( 'startdate' === s.revealMode && s.startDate ) {
+			var p = String( s.startDate ).split( '-' );
+			if ( 3 === p.length ) {
+				var start = new Date( parseInt( p[0], 10 ), parseInt( p[1], 10 ) - 1, parseInt( p[2], 10 ), 0, 0, 0, 0 );
+				if ( ! isNaN( start.getTime() ) && midnight >= start ) {
+					var days = Math.floor( ( midnight - start ) / 86400000 ) + 1;
+					return Math.max( 0, Math.min( count, days ) );
+				}
+			}
+			return 0;
+		}
+		// Advent mode: doors map to December dates (month index 11).
+		if ( 11 === now.getMonth() ) { return Math.min( count, now.getDate() ); }
+		return 0;
+	}
+
+	var LIVE = {
+		today: ( function () {
+			var c = computeClientToday();
+			var baked = parseInt( DATA.today, 10 ) || 0;
+			// Before the season the client value is 0; during it, prefer whichever
+			// is set so a missing config field can never lock the whole calendar.
+			return c || baked;
+		} )(),
+		nonce: DATA.nonce || ''
+	};
+
+	/* Refresh today + nonce from the uncached endpoint. cb() runs on success
+	   AND failure, so callers can proceed either way. */
+	function refreshState( cb ) {
+		var url;
+		try {
+			var ajax = DATA.ajaxUrl || '';
+			var cal = ( DATA.settings && DATA.settings.calendar ) ? DATA.settings.calendar : '';
+			url = ajax + ( ajax.indexOf( '?' ) >= 0 ? '&' : '?' )
+				+ 'action=advk_state&calendar=' + encodeURIComponent( cal ) + '&_=' + Date.now();
+		} catch ( e ) { if ( cb ) { cb(); } return; }
+		fetch( url, { method: 'GET', credentials: 'same-origin', cache: 'no-store' } )
+			.then( function ( r ) { return r.json(); } )
+			.then( function ( res ) {
+				if ( res && res.success && res.data ) {
+					if ( res.data.nonce ) { LIVE.nonce = res.data.nonce; }
+					if ( null != res.data.today ) { LIVE.today = parseInt( res.data.today, 10 ) || 0; }
+				}
+				if ( cb ) { cb(); }
+			} )
+			.catch( function () { if ( cb ) { cb(); } } );
+	}
+
 	/* Translatable string lookup with a (German) fallback so the UI still
 	   works if a string is missing from the localized map. */
 	function t( key, fallback ) {
@@ -430,7 +499,7 @@
 		var root = appEl.querySelector( '.advk-root' );
 		var settings = DATA.settings || {};
 		var doors = DATA.doors || [];
-		var today = parseInt( DATA.today, 10 ) || 0;
+		var today = LIVE.today;
 		var completed = loadCompleted();
 		var countdownTimer = null;
 
@@ -594,6 +663,11 @@
 		}
 
 		renderCalendar();
+		// Correct the unlock day from the authoritative, uncached endpoint and
+		// pick up a fresh nonce — this is what defeats a stale full-page cache.
+		refreshState( function () {
+			if ( today !== LIVE.today ) { today = LIVE.today; try { renderCalendar(); } catch ( e ) {} }
+		} );
 		if ( settings.particles === 'snow' ) { startSnow( appEl ); }
 	}
 
@@ -607,7 +681,7 @@
 		// Participation is only allowed on the door's own day. Past doors can
 		// still be opened (sponsor + prize) but show an "entry closed" notice
 		// instead of the quiz/form. The server enforces the same rule.
-		var todayDay = parseInt( DATA.today, 10 ) || 0;
+		var todayDay = LIVE.today;
 		var canEnter = ( parseInt( data.day, 10 ) === todayDay ) || !! settings.adminPreview;
 
 		// Admin can hide the sponsor branding and/or the prizes (e.g. a plain
@@ -739,45 +813,66 @@
 			serverError = '';
 			render();
 
-			var payload = new FormData();
-			payload.append( 'action', 'advk_submit' );
-			payload.append( 'nonce', DATA.nonce || '' );
-			payload.append( 'day', data.day );
-			payload.append( 'calendar', ( DATA.settings && DATA.settings.calendar ) ? DATA.settings.calendar : '' );
-			payload.append( 'first', form.first );
-			payload.append( 'last', form.last );
-			payload.append( 'email', form.email );
-			payload.append( 'consent', form.consent ? '1' : '0' );
-			payload.append( 'answers', JSON.stringify( answers ) );
-			payload.append( 'social', JSON.stringify( Array.from( followed ) ) );
-			payload.append( 'hp', form.hp || '' );
-			payload.append( 'elapsed', Math.round( ( Date.now() - startTime ) / 1000 ) );
-			payload.append( 'newsletter', form.newsletter ? '1' : '0' );
-			payload.append( 'reminder', form.reminder ? '1' : '0' );
-			payload.append( 'turnstile_token', form.turnstileToken || '' );
-			payload.append( 'extra', JSON.stringify( form.extra || {} ) );
-			if ( inboundRef ) { payload.append( 'ref', inboundRef ); }
+			function buildPayload() {
+				var payload = new FormData();
+				payload.append( 'action', 'advk_submit' );
+				// Prefer the freshly fetched nonce; the baked DATA.nonce can be stale
+				// on a cached page.
+				payload.append( 'nonce', LIVE.nonce || DATA.nonce || '' );
+				payload.append( 'day', data.day );
+				payload.append( 'calendar', ( DATA.settings && DATA.settings.calendar ) ? DATA.settings.calendar : '' );
+				payload.append( 'first', form.first );
+				payload.append( 'last', form.last );
+				payload.append( 'email', form.email );
+				payload.append( 'consent', form.consent ? '1' : '0' );
+				payload.append( 'answers', JSON.stringify( answers ) );
+				payload.append( 'social', JSON.stringify( Array.from( followed ) ) );
+				payload.append( 'hp', form.hp || '' );
+				payload.append( 'elapsed', Math.round( ( Date.now() - startTime ) / 1000 ) );
+				payload.append( 'newsletter', form.newsletter ? '1' : '0' );
+				payload.append( 'reminder', form.reminder ? '1' : '0' );
+				payload.append( 'turnstile_token', form.turnstileToken || '' );
+				payload.append( 'extra', JSON.stringify( form.extra || {} ) );
+				if ( inboundRef ) { payload.append( 'ref', inboundRef ); }
+				return payload;
+			}
 
-			fetch( DATA.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: payload } )
-				.then( function ( r ) { return r.json(); } )
-				.then( function ( res ) {
-					submitting = false;
-					if ( res && res.success && res.data && res.data.losnr ) {
-						losnr = res.data.losnr;
-						refUrl = ( res.data && res.data.refUrl ) ? res.data.refUrl : '';
-						onComplete( data.day );
-						idx = steps.length - 1; // done
+			function postOnce( retried ) {
+				fetch( DATA.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: buildPayload() } )
+					.then( function ( r ) { return r.json(); } )
+					.then( function ( res ) {
+						// A stale cached nonce makes WordPress reply with -1 (not an
+						// object with a message). We definitely got a response here, so
+						// it is safe to refresh the nonce once and retry — this cannot
+						// create a duplicate entry (the server rejected the first try).
+						var authLike = ( ! res || res === -1 || res === '-1' ||
+							( res.success !== true && ! ( res.data && res.data.message ) ) );
+						if ( ! retried && authLike ) {
+							refreshState( function () { postOnce( true ); } );
+							return;
+						}
+						submitting = false;
+						if ( res && res.success && res.data && res.data.losnr ) {
+							losnr = res.data.losnr;
+							refUrl = ( res.data && res.data.refUrl ) ? res.data.refUrl : '';
+							onComplete( data.day );
+							idx = steps.length - 1; // done
+							render();
+						} else {
+							serverError = ( res && res.data && res.data.message ) || t( 'errGeneric', 'Es ist ein Fehler aufgetreten. Bitte versuche es erneut.' );
+							render();
+						}
+					} )
+					.catch( function () {
+						// Network/parse error: we don't know whether the server committed,
+						// so we do NOT retry here (would risk a duplicate entry).
+						submitting = false;
+						serverError = t( 'errNetwork', 'Verbindungsfehler. Bitte versuche es erneut.' );
 						render();
-					} else {
-						serverError = ( res && res.data && res.data.message ) || t( 'errGeneric', 'Es ist ein Fehler aufgetreten. Bitte versuche es erneut.' );
-						render();
-					}
-				} )
-				.catch( function () {
-					submitting = false;
-					serverError = t( 'errNetwork', 'Verbindungsfehler. Bitte versuche es erneut.' );
-					render();
-				} );
+					} );
+			}
+
+			postOnce( false );
 		}
 
 		function answerQ( qi, sel ) { answers[ qi ] = sel; render(); }

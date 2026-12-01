@@ -418,6 +418,14 @@ class ADVK_Shortcode {
 				'quizMode'  => $quiz_mode,
 				'calendar'      => $calendar,
 				'count'         => ADVK_Data::door_count( $calendar ),
+				// Static reveal config so the frontend can derive "today" from the
+				// visitor's own date (cache-proof first paint). The baked 'today'
+				// above stays as a fallback; the authoritative value is refreshed
+				// from the uncached advk_state endpoint. These are config values, not
+				// time-sensitive, so they are safe to cache.
+				'revealMode'    => isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent',
+				'startDate'     => isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '',
+				'todayOverride' => isset( $opts['today_override'] ) ? (int) $opts['today_override'] : 0,
 				'itemSingular'  => (string) $opts['item_singular'],
 				'itemPlural'    => (string) $opts['item_plural'],
 				'periodLabel'   => (string) $opts['period_label'],

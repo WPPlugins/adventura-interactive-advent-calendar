@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,10 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.4.2 =
+* Fix: the calendar is now cache-proof. On sites with a full-page cache (caching plugin or a Cloudflare/edge cache), logged-out visitors could be served a stale page in which the day's door stayed locked past midnight and participation was rejected with an expired security token (while logged-in admins, who bypass the cache, saw everything working). The door's unlock day is now derived from the visitor's date and both the active day and the security nonce are refreshed from an uncached endpoint — so no cache needs to be cleared manually at midnight.
+* New (developer): AJAX action advk_state returns the authoritative current day and a fresh submit nonce (uncached).
 
 = 1.4.1 =
 * Fix: the admin layout no longer collapses when another plugin or theme rewrites the admin body class — the two-column layout now anchors on the sidebar itself (CSS :has()), with the body class also set at priority 9999 and a JS fallback.
