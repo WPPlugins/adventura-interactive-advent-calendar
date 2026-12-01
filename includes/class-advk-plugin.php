@@ -111,6 +111,10 @@ final class ADVK_Plugin {
 		// missing, so this is a no-op once migrated.
 		if ( (int) get_option( 'advk_db_schema', 0 ) < ADVK_Entries::SCHEMA ) {
 			ADVK_Entries::create_table();
+			// Schema 3: recover the reminder opt-in for existing entries from the
+			// subscriber list (the flag was not stored per entry before). No-op on
+			// a fresh install (no entries / no subscribers yet).
+			ADVK_Entries::backfill_reminder_flags();
 			update_option( 'advk_db_schema', ADVK_Entries::SCHEMA );
 		}
 	}

@@ -221,6 +221,8 @@ class ADVK_Ajax {
 				'last_name'       => $last,
 				'email'           => $email,
 				'consent'         => $consent,
+				'newsletter'      => $newsletter_optin,
+				'reminder'        => $reminder_optin,
 				'losnr'           => $losnr,
 				'answers'         => $answers_clean,
 				'social'          => $social_clean,

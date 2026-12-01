@@ -819,7 +819,7 @@ class ADVK_Admin_Entries {
 		// UTF-8 BOM so Excel reads umlauts correctly.
 		$csv  = chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF );
 		$csv .= $this->csv_row(
-			array( 'Datum', 'Tag', 'Vorname', 'Nachname', 'E-Mail', 'Weitere Felder', 'Einwilligung', 'IP', 'Einwilligung Version', 'Spende (€)', 'Geworben von', 'Eigener Ref-Code', 'Einladungen', 'Los-Nr.', 'Richtig', 'Fragen gesamt', 'Gewinner', 'Antworten', 'Social' )
+			array( 'Datum', 'Tag', 'Vorname', 'Nachname', 'E-Mail', 'Weitere Felder', 'Einwilligung', 'IP', 'Einwilligung Version', 'Spende (€)', 'Geworben von', 'Eigener Ref-Code', 'Einladungen', 'Los-Nr.', 'Richtig', 'Fragen gesamt', 'Gewinner', 'Antworten', 'Social', 'Newsletter', 'Erinnerung' )
 		);
 
 		foreach ( $entries as $e ) {
@@ -862,6 +862,8 @@ class ADVK_Admin_Entries {
 					( (int) $e->is_winner === 1 ) ? 'ja' : 'nein',
 					implode( ' | ', $answer_parts ),
 					implode( ', ', $social ),
+					( isset( $e->newsletter ) && (int) $e->newsletter === 1 ) ? 'ja' : 'nein',
+					( isset( $e->reminder ) && (int) $e->reminder === 1 ) ? 'ja' : 'nein',
 				)
 			);
 		}

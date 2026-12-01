@@ -14,8 +14,9 @@ class ADVK_Entries {
 	 * version so an in-place update migrates the table (dbDelta adds any missing
 	 * columns/keys) even when the plugin version string stays the same.
 	 *   2 = added the `calendar` column (multi-calendar support).
+	 *   3 = added the `newsletter` + `reminder` opt-in columns.
 	 */
-	const SCHEMA = 2;
+	const SCHEMA = 3;
 
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Dedicated data layer for the custom {prefix}advk_entries table: the table name comes from $wpdb->prefix, every user value is bound through $wpdb->prepare(), and ORDER BY columns/direction are whitelisted. Object caching is not applicable to these per-request admin/AJAX reads.
 
@@ -49,6 +50,8 @@ class ADVK_Entries {
 			last_name VARCHAR(190) NOT NULL DEFAULT '',
 			email VARCHAR(190) NOT NULL DEFAULT '',
 			consent TINYINT(1) NOT NULL DEFAULT 0,
+			newsletter TINYINT(1) NOT NULL DEFAULT 0,
+			reminder TINYINT(1) NOT NULL DEFAULT 0,
 			losnr VARCHAR(40) NOT NULL DEFAULT '',
 			answers LONGTEXT NULL,
 			social LONGTEXT NULL,
@@ -90,6 +93,8 @@ class ADVK_Entries {
 				'last_name'       => $data['last_name'],
 				'email'           => $data['email'],
 				'consent'         => $data['consent'] ? 1 : 0,
+				'newsletter'      => ! empty( $data['newsletter'] ) ? 1 : 0,
+				'reminder'        => ! empty( $data['reminder'] ) ? 1 : 0,
 				'losnr'           => $data['losnr'],
 				'answers'         => wp_json_encode( $data['answers'] ),
 				'social'          => wp_json_encode( $data['social'] ),
@@ -102,9 +107,37 @@ class ADVK_Entries {
 				'extra_fields'    => isset( $data['extra_fields'] ) ? $data['extra_fields'] : '',
 				'calendar'        => isset( $data['calendar'] ) ? (string) $data['calendar'] : '',
 			),
-			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' )
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : false;
+	}
+
+	/**
+	 * One-time migration helper (schema 3): the daily-reminder opt-in used to be
+	 * stored only in the reminder subscriber list, not per entry. Mark existing
+	 * entries whose e-mail is a current reminder subscriber as reminder opt-ins,
+	 * so they show up in the export too. Idempotent; safe to run repeatedly.
+	 */
+	public static function backfill_reminder_flags() {
+		global $wpdb;
+		$subs = get_option( 'advk_reminder_subscribers', array() );
+		if ( ! is_array( $subs ) || empty( $subs ) ) {
+			return;
+		}
+		$emails = array();
+		foreach ( $subs as $sub ) {
+			if ( is_array( $sub ) && ! empty( $sub['email'] ) && is_email( $sub['email'] ) ) {
+				$emails[] = strtolower( $sub['email'] );
+			}
+		}
+		$emails = array_values( array_unique( $emails ) );
+		if ( empty( $emails ) ) {
+			return;
+		}
+		$table        = self::table_name();
+		$placeholders = implode( ', ', array_fill( 0, count( $emails ), '%s' ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders is a fixed count of %s; all values are bound via prepare().
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET reminder = 1 WHERE LOWER(email) IN ({$placeholders})", $emails ) );
 	}
 
 	/**
