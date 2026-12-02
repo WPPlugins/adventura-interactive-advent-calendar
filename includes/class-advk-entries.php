@@ -156,6 +156,50 @@ class ADVK_Entries {
 	}
 
 	/**
+	 * Generate a lot number that is not yet used within this calendar.
+	 *
+	 * Format: ADV-<day>-<random>. The previous code used a bare
+	 * wp_rand( 1000, 9999 ) with no uniqueness check, so two participants could
+	 * draw the same number — unavoidable past ~112 entries per door (birthday
+	 * problem). This checks each candidate against the table and retries on a
+	 * collision, widening the range as a door fills up so the loop always
+	 * resolves quickly. Scoped per calendar, matching email_exists_for_day().
+	 *
+	 * @param int    $day      Door day.
+	 * @param string $calendar Calendar slug ('' = default).
+	 * @return string
+	 */
+	public static function generate_losnr( $day, $calendar = '' ) {
+		global $wpdb;
+		$table  = self::table_name();
+		$prefix = 'ADV-' . str_pad( (string) (int) $day, 2, '0', STR_PAD_LEFT ) . '-';
+
+		// Keep the familiar 4-digit look first, then grow the range if a single
+		// door gets crowded, so even many thousands of entries resolve fast.
+		$ranges = array(
+			array( 1000, 9999 ),
+			array( 10000, 99999 ),
+			array( 100000, 999999 ),
+		);
+
+		foreach ( $ranges as $range ) {
+			for ( $i = 0; $i < 60; $i++ ) {
+				$losnr  = $prefix . wp_rand( $range[0], $range[1] );
+				$exists = $wpdb->get_var(
+					$wpdb->prepare( "SELECT id FROM {$table} WHERE losnr = %s AND calendar = %s LIMIT 1", $losnr, (string) $calendar )
+				);
+				if ( ! $exists ) {
+					return $losnr;
+				}
+			}
+		}
+
+		// Extremely unlikely fallback (a door with ~1M entries): a microtime
+		// fragment makes the number effectively collision-proof.
+		return $prefix . wp_rand( 100000, 999999 ) . '-' . substr( str_replace( '.', '', (string) microtime( true ) ), -5 );
+	}
+
+	/**
 	 * How many entries were referred by the given code.
 	 *
 	 * @param string $code Referral code.

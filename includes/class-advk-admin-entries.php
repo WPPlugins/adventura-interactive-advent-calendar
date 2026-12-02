@@ -103,7 +103,7 @@ class ADVK_Admin_Entries {
 		}
 
 		if ( 'added' === $notice ) {
-			$losnr    = 'ADV-' . str_pad( (string) $day, 2, '0', STR_PAD_LEFT ) . '-' . wp_rand( 1000, 9999 );
+			$losnr    = ADVK_Entries::generate_losnr( $day, $cal );
 			$ref_code = ! empty( $opts['referral_enabled'] ) ? ADVK_Entries::generate_ref_code() : '';
 
 			// Pro: collect the extra form fields, sanitised per declared type.

@@ -143,7 +143,7 @@ class ADVK_Ajax {
 		$offered      = isset( $door['social'] ) ? (array) $door['social'] : array();
 		$social_clean = array_values( array_intersect( array_map( 'sanitize_key', $social_raw ), $offered ) );
 
-		$losnr = 'ADV-' . str_pad( (string) $day, 2, '0', STR_PAD_LEFT ) . '-' . wp_rand( 1000, 9999 );
+		$losnr = ADVK_Entries::generate_losnr( $day, $calendar );
 
 		// Opt-ins (newsletter / reminder) and referral handling.
 		$newsletter_optin = isset( $_POST['newsletter'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['newsletter'] ) );

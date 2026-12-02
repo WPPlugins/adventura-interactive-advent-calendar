@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,9 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.4.4 =
+* Fix: lot numbers (ADV-DD-XXXX) are now guaranteed unique per calendar. They were generated as a plain random number without a uniqueness check, so duplicates could occur once a door had many participants. New participations now check the number against existing entries and retry on a collision. Already-issued numbers are left unchanged.
 
 = 1.4.3 =
 * New: the participation export (CSV) now has two extra columns — "Newsletter" and "Erinnerung" (ja/nein) — showing who opted in to the newsletter consent and who activated the daily reminder.
