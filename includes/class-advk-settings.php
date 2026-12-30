@@ -166,12 +166,42 @@ class ADVK_Settings {
 		);
 	}
 
-	public static function get_options() {
+	/**
+	 * Merged plugin options. Global by default; when a calendar slug is given
+	 * (or a render context is set via ADVK_Data::set_context_calendar()), add-ons
+	 * may override individual fields for that calendar through `advk_options`.
+	 *
+	 * @param string|null $calendar Calendar slug. null = use the render context
+	 *                              (falls back to '' = default calendar = global).
+	 * @return array
+	 */
+	public static function get_options( $calendar = null ) {
 		$saved = get_option( self::OPTION, array() );
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
 		}
-		return wp_parse_args( $saved, self::defaults() );
+		$opts = wp_parse_args( $saved, self::defaults() );
+
+		if ( null === $calendar && class_exists( 'ADVK_Data' ) ) {
+			$calendar = ADVK_Data::context_calendar();
+		}
+		$calendar = (string) $calendar;
+		if ( '' === $calendar ) {
+			// Default calendar = plain global options (no filter overhead, exact
+			// backward compatibility for every existing call site).
+			return $opts;
+		}
+
+		/**
+		 * Per-calendar settings overrides (Adventura Pro). A calendar inherits the
+		 * global options; the add-on merges only the fields that deviate. The
+		 * default calendar ('') never reaches this filter.
+		 *
+		 * @param array  $opts     Global (merged) options.
+		 * @param string $calendar Calendar slug.
+		 */
+		$merged = apply_filters( 'advk_options', $opts, $calendar );
+		return is_array( $merged ) ? $merged : $opts;
 	}
 
 	public function assets( $hook ) {
@@ -252,11 +282,11 @@ class ADVK_Settings {
 		$layouts           = array( 'grid', 'scene' );
 		$out['layout']     = in_array( $input['layout'] ?? '', $layouts, true ) ? $input['layout'] : $d['layout'];
 
-		$styles            = array( 'classic', 'ornament', 'gift' );
+		$styles            = array( 'classic', 'ornament', 'gift', 'egg', 'pumpkin', 'star', 'heart' );
 		$out['door_style'] = in_array( $input['door_style'] ?? '', $styles, true ) ? $input['door_style'] : $d['door_style'];
 
 		$cols                = (int) ( $input['grid_columns'] ?? $d['grid_columns'] );
-		$out['grid_columns'] = in_array( $cols, array( 3, 4, 6, 8 ), true ) ? $cols : $d['grid_columns'];
+		$out['grid_columns'] = in_array( $cols, array( 3, 4, 5, 6, 8 ), true ) ? $cols : $d['grid_columns'];
 
 		$widths                = array( 'compact', 'normal', 'wide', 'full' );
 		$out['calendar_width'] = in_array( $input['calendar_width'] ?? '', $widths, true ) ? $input['calendar_width'] : $d['calendar_width'];
@@ -366,8 +396,8 @@ class ADVK_Settings {
 
 		$theme_opts  = array( 'beere' => 'Beere', 'tanne' => 'Tanne', 'amber' => 'Amber', 'winter' => 'Winter', 'halloween' => 'Halloween', 'ostern' => 'Ostern', 'custom' => 'Eigene Farben' );
 		$layout_opts = array( 'grid' => 'Raster', 'scene' => 'Versetzt (Szene)' );
-		$door_opts   = array( 'classic' => 'Kachel', 'ornament' => 'Kreis', 'gift' => 'Geschenk' );
-		$cols_opts   = array( 3 => '3 pro Reihe', 4 => '4 pro Reihe', 6 => '6 pro Reihe', 8 => '8 pro Reihe' );
+		$door_opts   = array( 'classic' => 'Kachel', 'ornament' => 'Kreis', 'gift' => 'Geschenk', 'egg' => 'Ei', 'pumpkin' => 'Kürbis', 'star' => 'Stern', 'heart' => 'Herz' );
+		$cols_opts   = array( 3 => '3 pro Reihe', 4 => '4 pro Reihe', 5 => '5 pro Reihe', 6 => '6 pro Reihe', 8 => '8 pro Reihe' );
 		$width_opts  = array( 'compact' => 'Kompakt', 'normal' => 'Normal', 'wide' => 'Breit', 'full' => 'Volle Breite' );
 		$quiz_opts   = array( 'guided' => 'Geführt (eine Frage pro Schritt)', 'single' => 'Eine Seite (alle Fragen)' );
 		?>
@@ -572,14 +602,17 @@ class ADVK_Settings {
 								<option value="advent" <?php selected( $o['reveal_mode'], 'advent' ); ?>><?php esc_html_e( 'Adventskalender (Dezember-Datum)', 'adventura-interactive-advent-calendar' ); ?></option>
 								<option value="startdate" <?php selected( $o['reveal_mode'], 'startdate' ); ?>><?php esc_html_e( 'Freies Startdatum (1 Feld/Tag)', 'adventura-interactive-advent-calendar' ); ?></option>
 							</select>
-							<p class="description"><?php esc_html_e( '„Freies Startdatum“ schaltet ab dem Startdatum täglich ein weiteres Feld frei — für Aktionen außerhalb Dezembers.', 'adventura-interactive-advent-calendar' ); ?></p>
+							<p class="description"><?php esc_html_e( '„Freies Startdatum“ = saubere Einzel-Saison: Vor dem Startdatum sind alle Felder gesperrt (kein Vorab-Einblick), ab dem Startdatum täglich ein Feld, nach dem letzten Feld bleiben alle sichtbar – ohne weitere Teilnahme. Für die nächste Saison einfach ein neues Startdatum eintragen. „Adventskalender“ läuft automatisch jeden Dezember.', 'adventura-interactive-advent-calendar' ); ?></p>
 						</td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="advk_start_date"><?php esc_html_e( 'Startdatum', 'adventura-interactive-advent-calendar' ); ?></label></th>
 						<td>
 							<input type="date" id="advk_start_date" name="<?php echo esc_attr( $this->name( 'start_date' ) ); ?>" value="<?php echo esc_attr( $o['start_date'] ); ?>" />
-							<p class="description"><?php esc_html_e( 'Nur für „Freies Startdatum“. Am Startdatum ist Feld 1 spielbar.', 'adventura-interactive-advent-calendar' ); ?></p>
+							<?php if ( 'startdate' === $o['reveal_mode'] && '' === $o['start_date'] ) : ?>
+								<p class="description" style="color:#b7313a;font-weight:600;"><?php esc_html_e( '⚠ Modus „Freies Startdatum“ ist aktiv, aber kein Startdatum gesetzt – aktuell sind alle Felder gesperrt. Bitte ein Startdatum eintragen.', 'adventura-interactive-advent-calendar' ); ?></p>
+							<?php endif; ?>
+							<p class="description"><?php esc_html_e( 'Nur für „Freies Startdatum“ – und dann Pflicht: Am Startdatum ist Feld 1 spielbar. Ohne Startdatum bleibt in diesem Modus alles gesperrt.', 'adventura-interactive-advent-calendar' ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -943,7 +976,7 @@ class ADVK_Settings {
 				<p class="description">
 					<?php esc_html_e( 'Attribute:', 'adventura-interactive-advent-calendar' ); ?>
 					<code>theme</code> (beere, tanne, amber, winter, halloween, ostern, custom),
-					<code>layout</code> (grid, scene), <code>door_style</code> (classic, ornament, gift),
+					<code>layout</code> (grid, scene), <code>door_style</code> (classic, ornament, gift, egg, pumpkin, star, heart),
 					<code>quiz_mode</code> (guided, single).
 				</p>
 				<p class="description"><?php esc_html_e( 'Alternativ steht der Gutenberg-Block „Adventura" zur Verfügung.', 'adventura-interactive-advent-calendar' ); ?></p>

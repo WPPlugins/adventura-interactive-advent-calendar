@@ -1860,3 +1860,13 @@ msgstr "Reset all winners"
 
 #~ msgid "Der interaktive Kalender mit 24 Türchen wird auf der veröffentlichten Seite angezeigt. Darstellung in der Seitenleiste anpassen."
 #~ msgstr "The interactive calendar with 24 doors is shown on the published page. Adjust the appearance in the sidebar."
+
+
+msgid "„Freies Startdatum“ = saubere Einzel-Saison: Vor dem Startdatum sind alle Felder gesperrt (kein Vorab-Einblick), ab dem Startdatum täglich ein Feld, nach dem letzten Feld bleiben alle sichtbar – ohne weitere Teilnahme. Für die nächste Saison einfach ein neues Startdatum eintragen. „Adventskalender“ läuft automatisch jeden Dezember."
+msgstr "\"Free start date\" = a clean single season: before the start date all fields are locked (no sneak peek), one field unlocks per day from the start date, and after the last field they all stay visible — with no further participation. For the next season, simply enter a new start date. \"Advent calendar\" runs automatically every December."
+
+msgid "⚠ Modus „Freies Startdatum“ ist aktiv, aber kein Startdatum gesetzt – aktuell sind alle Felder gesperrt. Bitte ein Startdatum eintragen."
+msgstr "⚠ \"Free start date\" mode is active but no start date is set — all fields are currently locked. Please enter a start date."
+
+msgid "Nur für „Freies Startdatum“ – und dann Pflicht: Am Startdatum ist Feld 1 spielbar. Ohne Startdatum bleibt in diesem Modus alles gesperrt."
+msgstr "Only for \"Free start date\" — and then required: on the start date, field 1 is playable. Without a start date, everything stays locked in this mode."

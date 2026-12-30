@@ -31,12 +31,32 @@ class ADVK_Ajax {
 			? ADVK_Data::normalize_calendar( wp_unslash( $_POST['calendar'] ) )
 			: ( isset( $_GET['calendar'] ) ? ADVK_Data::normalize_calendar( wp_unslash( $_GET['calendar'] ) ) : '' );
 
-		wp_send_json_success(
-			array(
-				'today' => (int) ADVK_Data::today_day( $calendar ),
-				'nonce' => wp_create_nonce( 'advk_submit' ),
-			)
+		$today   = (int) ADVK_Data::today_day( $calendar );
+		$payload = array(
+			'today' => $today,
+			'nonce' => wp_create_nonce( 'advk_submit' ),
 		);
+
+		// When future doors are veiled in the baked island (advk_hide_future_doors),
+		// deliver the content of every currently-open door here — on this uncached
+		// endpoint — so a door's content is available the instant it opens, even
+		// if the page itself is served from a stale full-page cache. Future doors
+		// (day > today, not late-open) are deliberately NOT included.
+		if ( apply_filters( 'advk_hide_future_doors', false, (string) $calendar )
+			&& class_exists( 'ADVK_Shortcode' ) ) {
+			$late = ADVK_Data::late_open_days( $calendar );
+			$open = array();
+			foreach ( ADVK_Data::get_calendar( $calendar ) as $d ) {
+				$day = (int) $d['day'];
+				if ( $day <= $today || in_array( $day, $late, true ) ) {
+					$pub    = ADVK_Shortcode::public_door_data( $d );
+					$open[] = apply_filters( 'advk_public_door', $pub, $day );
+				}
+			}
+			$payload['doors'] = $open;
+		}
+
+		wp_send_json_success( $payload );
 	}
 
 	public function submit() {
@@ -79,8 +99,12 @@ class ADVK_Ajax {
 		// Participation is only allowed on the door's own day. Enforced here on
 		// the server so it cannot be bypassed by a crafted request; the frontend
 		// mirrors this by hiding the entry form on other days. Logged-in admins
-		// bypass this so they can preview/test every door.
-		if ( ! current_user_can( 'manage_options' ) && $day !== ADVK_Data::today_day( $calendar ) ) {
+		// bypass this so they can preview/test every door. Doors flagged as
+		// "late open" (advk_late_open_days, e.g. days missed during an outage)
+		// are additionally accepted.
+		if ( ! current_user_can( 'manage_options' )
+			&& $day !== ADVK_Data::today_day( $calendar )
+			&& ! in_array( $day, ADVK_Data::late_open_days( $calendar ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Die Teilnahme ist nur am jeweiligen Tag des Türchens möglich.', 'adventura-interactive-advent-calendar' ) ) );
 		}
 

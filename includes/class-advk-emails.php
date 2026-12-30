@@ -21,14 +21,17 @@ class ADVK_Emails {
 	 * @param string $losnr Lot number.
 	 */
 	public function on_entry_created( $id, $day, $email, $losnr ) {
-		$opts = ADVK_Settings::get_options();
-
 		$entry = ADVK_Entries::get( $id );
 		if ( ! $entry ) {
 			return;
 		}
 
-		$prize    = $this->prize_for_day( (int) $day, isset( $entry->calendar ) ? (string) $entry->calendar : '' );
+		// Resolve options for the entry's own calendar (Adventura Pro may set
+		// per-calendar e-mail templates / sender). Default calendar = global.
+		$calendar = isset( $entry->calendar ) ? (string) $entry->calendar : '';
+		$opts     = ADVK_Settings::get_options( $calendar );
+
+		$prize    = $this->prize_for_day( (int) $day, $calendar );
 		$sitename = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$headers  = self::mail_headers( $opts );
 

@@ -87,6 +87,10 @@ class ADVK_Shortcode {
 		$limit    = max( 0, (int) $atts['limit'] );
 		$calendar = ADVK_Data::normalize_calendar( $atts['calendar'] );
 
+		// Resolve options for THIS calendar (Adventura Pro may override labels /
+		// design per calendar). Context is cleared again before this method returns.
+		ADVK_Data::set_context_calendar( $calendar );
+
 		$winners = ADVK_Entries::query(
 			array(
 				'per_page'     => $limit > 0 ? $limit : 100000,
@@ -99,7 +103,7 @@ class ADVK_Shortcode {
 			)
 		);
 
-		$opts       = ADVK_Settings::get_options();
+		$opts       = ADVK_Settings::get_options( $calendar );
 		$theme      = in_array( $opts['theme'], array( 'beere', 'tanne', 'amber', 'winter', 'halloween', 'ostern', 'custom' ), true ) ? $opts['theme'] : 'beere';
 		$vars       = $this->layout_css_vars( $opts );
 		if ( 'custom' === $theme ) {
@@ -141,6 +145,7 @@ class ADVK_Shortcode {
 			echo '</ul>';
 		}
 		echo '</div></div>';
+		ADVK_Data::set_context_calendar( '' );
 		return ob_get_clean();
 	}
 
@@ -218,7 +223,7 @@ class ADVK_Shortcode {
 	 */
 	private function layout_css_vars( $opts ) {
 		$cols = (int) ( $opts['grid_columns'] ?? 6 );
-		if ( ! in_array( $cols, array( 3, 4, 6, 8 ), true ) ) {
+		if ( ! in_array( $cols, array( 3, 4, 5, 6, 8 ), true ) ) {
 			$cols = 6;
 		}
 		// Fewer columns on small screens so tiles never get too tiny.
@@ -301,95 +306,176 @@ class ADVK_Shortcode {
 	 * @param array $doors Calendar doors.
 	 * @return array
 	 */
-	private function public_doors( $doors ) {
+	private function public_doors( $doors, $calendar = '' ) {
 		$out = array();
 		foreach ( $doors as $d ) {
-			$quiz = array();
-			foreach ( (array) $d['quiz'] as $q ) {
-				$quiz[] = array(
-					'q'       => $q['q'],
-					'options' => array_values( $q['options'] ),
-				);
-			}
-			// Only expose URLs for channels actually offered on this door.
-			$offered     = array_values( $d['social'] );
-			$social_urls = array();
-			$all_urls    = isset( $d['socialUrls'] ) && is_array( $d['socialUrls'] ) ? $d['socialUrls'] : array();
-			foreach ( $offered as $skey ) {
-				if ( ! empty( $all_urls[ $skey ] ) ) {
-					$social_urls[ $skey ] = esc_url_raw( $all_urls[ $skey ] );
-				}
-			}
-
-			// Prizes are public display data; expose the whole list.
-			$prizes = array();
-			if ( isset( $d['prizes'] ) && is_array( $d['prizes'] ) ) {
-				foreach ( $d['prizes'] as $p ) {
-					$prizes[] = array(
-						'title' => isset( $p['title'] ) ? $p['title'] : '',
-						'text'  => self::rich_text( isset( $p['text'] ) ? $p['text'] : '' ),
-						'value' => isset( $p['value'] ) ? $p['value'] : '',
-						'qty'   => isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1,
-						'image' => isset( $p['image'] ) ? $p['image'] : '',
-					);
-				}
-			}
-
-			$public = array(
-				'day'         => (int) $d['day'],
-				'sponsor'     => $d['sponsor'],
-				'sponsorText' => self::rich_text( $d['sponsorText'] ),
-				'sponsorUrl'  => isset( $d['sponsorUrl'] ) ? esc_url_raw( $d['sponsorUrl'] ) : '',
-				'prize'       => $d['prize'],
-				'prizeText'   => self::rich_text( $d['prizeText'] ),
-				'value'       => $d['value'],
-				'prizes'      => $prizes,
-				'prizeTotal'  => isset( $d['prizeTotal'] ) ? (int) $d['prizeTotal'] : count( $prizes ),
-				'winnerCount' => isset( $d['winnerCount'] ) ? (int) $d['winnerCount'] : count( $prizes ),
-				'logo'        => $d['logo'],
-				'prizeImage'  => $d['prizeImage'],
-				'image'       => isset( $d['image'] ) ? $d['image'] : '',
-				'donateUrl'   => isset( $d['donateUrl'] ) ? esc_url_raw( $d['donateUrl'] ) : '',
-				'donateText'  => self::rich_text( isset( $d['donateText'] ) ? $d['donateText'] : '' ),
-				'social'      => $offered,
-				'socialUrls'  => $social_urls,
-				'quiz'        => $quiz,
-			);
+			$public = self::public_door_data( $d );
 			/**
 			 * Extension point: add-ons can add per-door data that reaches the
 			 * frontend (e.g. an "opened" door image). The quiz "correct" index is
-			 * already stripped above and must never be re-added here.
+			 * already stripped in public_door_data() and must never be re-added here.
 			 *
 			 * @param array $public The public (browser-safe) door data.
 			 * @param int   $day    The door day number.
 			 */
 			$out[] = apply_filters( 'advk_public_door', $public, (int) $d['day'] );
 		}
+
+		/**
+		 * Optional hardening: keep the content of not-yet-open doors out of the
+		 * baked (cacheable) data island entirely, so it cannot be read via browser
+		 * dev-tools before the door's day. Default OFF — public behaviour is
+		 * unchanged. When ON, the uncached advk_state endpoint delivers each door's
+		 * content the moment it opens (see ADVK_Ajax::state()), and the frontend
+		 * hydrates it, so this stays correct even behind a full-page cache.
+		 *
+		 * @param bool   $hide     Whether to strip future doors. Default false.
+		 * @param string $calendar Calendar slug being rendered.
+		 */
+		if ( apply_filters( 'advk_hide_future_doors', false, (string) $calendar )
+			&& ! current_user_can( 'manage_options' ) ) {
+			$today = (int) ADVK_Data::today_day( $calendar );
+			$late  = ADVK_Data::late_open_days( $calendar );
+			foreach ( $out as $i => $door ) {
+				$day = (int) $door['day'];
+				if ( $day <= $today || in_array( $day, $late, true ) ) {
+					continue; // Door is open → keep its content.
+				}
+				$out[ $i ] = self::veil_door( $door );
+			}
+		}
+
 		return $out;
 	}
 
-	public function render( $atts ) {
-		$opts = ADVK_Settings::get_options();
+	/**
+	 * Build the browser-safe public data for one door. The hidden quiz `correct`
+	 * index is stripped here — participants never see which answer is right.
+	 * Shared by the baked data island and the uncached advk_state endpoint.
+	 *
+	 * @param array $d Raw door data.
+	 * @return array
+	 */
+	public static function public_door_data( $d ) {
+		$quiz = array();
+		foreach ( (array) $d['quiz'] as $q ) {
+			$quiz[] = array(
+				'q'       => $q['q'],
+				'options' => array_values( $q['options'] ),
+			);
+		}
+		// Only expose URLs for channels actually offered on this door.
+		$offered     = array_values( $d['social'] );
+		$social_urls = array();
+		$all_urls    = isset( $d['socialUrls'] ) && is_array( $d['socialUrls'] ) ? $d['socialUrls'] : array();
+		foreach ( $offered as $skey ) {
+			if ( ! empty( $all_urls[ $skey ] ) ) {
+				$social_urls[ $skey ] = esc_url_raw( $all_urls[ $skey ] );
+			}
+		}
 
+		// Prizes are public display data; expose the whole list.
+		$prizes = array();
+		if ( isset( $d['prizes'] ) && is_array( $d['prizes'] ) ) {
+			foreach ( $d['prizes'] as $p ) {
+				$prizes[] = array(
+					'title' => isset( $p['title'] ) ? $p['title'] : '',
+					'text'  => self::rich_text( isset( $p['text'] ) ? $p['text'] : '' ),
+					'value' => isset( $p['value'] ) ? $p['value'] : '',
+					'qty'   => isset( $p['qty'] ) ? max( 1, (int) $p['qty'] ) : 1,
+					'image' => isset( $p['image'] ) ? $p['image'] : '',
+				);
+			}
+		}
+
+		return array(
+			'day'         => (int) $d['day'],
+			'sponsor'     => $d['sponsor'],
+			'sponsorText' => self::rich_text( $d['sponsorText'] ),
+			'sponsorUrl'  => isset( $d['sponsorUrl'] ) ? esc_url_raw( $d['sponsorUrl'] ) : '',
+			'prize'       => $d['prize'],
+			'prizeText'   => self::rich_text( $d['prizeText'] ),
+			'value'       => $d['value'],
+			'prizes'      => $prizes,
+			'prizeTotal'  => isset( $d['prizeTotal'] ) ? (int) $d['prizeTotal'] : count( $prizes ),
+			'winnerCount' => isset( $d['winnerCount'] ) ? (int) $d['winnerCount'] : count( $prizes ),
+			'logo'        => $d['logo'],
+			'prizeImage'  => $d['prizeImage'],
+			'image'       => isset( $d['image'] ) ? $d['image'] : '',
+			'donateUrl'   => isset( $d['donateUrl'] ) ? esc_url_raw( $d['donateUrl'] ) : '',
+			'donateText'  => self::rich_text( isset( $d['donateText'] ) ? $d['donateText'] : '' ),
+			'social'      => $offered,
+			'socialUrls'  => $social_urls,
+			'quiz'        => $quiz,
+		);
+	}
+
+	/**
+	 * Return a content-free shell of a door: only what the closed tile needs
+	 * (day number + the closed-door face image). All surprise content — prizes,
+	 * sponsor, quiz questions, reveal image — is removed so it is not present in
+	 * the page source before the door opens.
+	 *
+	 * @param array $door A public door array (from public_door_data()).
+	 * @return array
+	 */
+	private static function veil_door( $door ) {
+		return array(
+			'day'         => (int) $door['day'],
+			'image'       => isset( $door['image'] ) ? $door['image'] : '',
+			'sponsor'     => '',
+			'sponsorText' => '',
+			'sponsorUrl'  => '',
+			'prize'       => '',
+			'prizeText'   => '',
+			'value'       => '',
+			'prizes'      => array(),
+			'prizeTotal'  => 0,
+			'winnerCount' => 0,
+			'logo'        => '',
+			'prizeImage'  => '',
+			'donateUrl'   => '',
+			'donateText'  => '',
+			'social'      => array(),
+			'socialUrls'  => array(),
+			'quiz'        => array(),
+		);
+	}
+
+	public function render( $atts ) {
+		// Defaults are empty sentinels: an attribute only overrides when it is
+		// EXPLICITLY set on the shortcode. Otherwise it stays empty and the value
+		// falls through to this calendar's own settings below (so per-calendar
+		// design/quiz overrides from Adventura Pro actually take effect — a global
+		// default here would always win and silently mask them).
 		$atts = shortcode_atts(
 			array(
-				'theme'      => $opts['theme'],
-				'layout'     => $opts['layout'],
-				'door_style' => $opts['door_style'],
-				'quiz_mode'  => $opts['quiz_mode'],
+				'theme'      => '',
+				'layout'     => '',
+				'door_style' => '',
+				'quiz_mode'  => '',
 				'calendar'   => '',
 			),
 			$atts,
 			'advk_calendar'
 		);
 
-		// Validate attribute overrides against known values.
+		// Which calendar to render (Adventura Pro). Unknown slug → default calendar.
+		$calendar   = ADVK_Data::normalize_calendar( $atts['calendar'] );
+
+		// From here on, resolve options for THIS calendar: Adventura Pro may
+		// override individual fields (timing, design, quiz, labels, e-mails) per
+		// calendar. For the default calendar this is identical to the global
+		// options. The context is cleared again right before this method returns.
+		ADVK_Data::set_context_calendar( $calendar );
+		$opts = ADVK_Settings::get_options( $calendar );
+
+		// Validate attribute overrides against known values (fall back to this
+		// calendar's own settings).
 		$theme      = in_array( $atts['theme'], array( 'beere', 'tanne', 'amber', 'winter', 'halloween', 'ostern', 'custom' ), true ) ? $atts['theme'] : $opts['theme'];
 		$layout     = in_array( $atts['layout'], array( 'grid', 'scene' ), true ) ? $atts['layout'] : $opts['layout'];
 		$door_style = in_array( $atts['door_style'], array( 'classic', 'ornament', 'gift' ), true ) ? $atts['door_style'] : $opts['door_style'];
 		$quiz_mode  = in_array( $atts['quiz_mode'], array( 'guided', 'single' ), true ) ? $atts['quiz_mode'] : $opts['quiz_mode'];
-		// Which calendar to render (Adventura Pro). Unknown slug → default calendar.
-		$calendar   = ADVK_Data::normalize_calendar( $atts['calendar'] );
 
 		$doors = ADVK_Data::get_calendar( $calendar );
 
@@ -408,7 +494,7 @@ class ADVK_Shortcode {
 		$quiz_mode = ( is_string( $quiz_mode ) && '' !== $quiz_mode ) ? $quiz_mode : 'guided';
 
 		$data = array(
-			'doors'   => $this->public_doors( $doors ),
+			'doors'   => $this->public_doors( $doors, $calendar ),
 			'today'   => ADVK_Data::today_day( $calendar ),
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'nonce'   => wp_create_nonce( 'advk_submit' ),
@@ -426,6 +512,10 @@ class ADVK_Shortcode {
 				'revealMode'    => isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent',
 				'startDate'     => isset( $opts['start_date'] ) ? (string) $opts['start_date'] : '',
 				'todayOverride' => isset( $opts['today_override'] ) ? (int) $opts['today_override'] : 0,
+				// Past days that remain open for participation (e.g. outage make-up
+				// days via advk_late_open_days). The server re-checks this on submit,
+				// so a cached value here only affects whether the form is shown.
+				'openDays'      => array_map( 'intval', ADVK_Data::late_open_days( $calendar ) ),
 				'itemSingular'  => (string) $opts['item_singular'],
 				'itemPlural'    => (string) $opts['item_plural'],
 				'periodLabel'   => (string) $opts['period_label'],
@@ -499,6 +589,10 @@ class ADVK_Shortcode {
 		// JSON data island — read by the frontend via textContent (see note above).
 		$html .= '<script type="application/json" class="advk-data">' . $data_json . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON encoded with JSON_HEX_TAG|JSON_HEX_AMP, safe inside a <script> element.
 		$html .= '</div>';
+
+		// Clear the render context so later shortcodes / widgets on the same page
+		// fall back to the default (global) calendar again.
+		ADVK_Data::set_context_calendar( '' );
 
 		return $html;
 	}

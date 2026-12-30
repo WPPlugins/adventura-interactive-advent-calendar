@@ -7,7 +7,7 @@ Tags: advent calendar, giveaway, quiz, sponsors, christmas
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.4
+Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,11 @@ service with its own terms and privacy policy; please review them before enablin
   Privacy Policy: https://www.cleverreach.com/en-de/privacy-policy/
 
 == Changelog ==
+
+= 1.4.5 =
+* New: four more door styles — Ei, Kürbis, Stern and Herz — as smooth shapes (in addition to Kachel, Kreis and Geschenk). Pick one under Einstellungen → Türchen-Stil.
+* New: "5 pro Reihe" as a grid layout option — a 10-door calendar then fills two complete rows of five.
+* Dev: new extensibility filters for add-ons — `advk_hide_future_doors` (keep unopened doors' content out of the page source; cache-safe, off by default), `advk_late_open_days` (re-open specific days, e.g. after an outage), plus `advk_doors_calendar_actions` and `advk_calendar_settings_url` used by Adventura Pro's multi-calendar admin.
 
 = 1.4.4 =
 * Fix: lot numbers (ADV-DD-XXXX) are now guaranteed unique per calendar. They were generated as a plain random number without a uniqueness check, so duplicates could occur once a door had many participants. New participations now check the number against existing entries and retry on a collision. Already-issued numbers are left unchanged.

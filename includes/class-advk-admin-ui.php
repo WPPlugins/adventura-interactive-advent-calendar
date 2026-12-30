@@ -85,7 +85,9 @@ class ADVK_Admin_UI {
 
 	/** The plugin's own navigation items: [ key, label, url, count ]. */
 	private function nav_items() {
-		$doors   = number_format_i18n( ADVK_Data::door_count() );
+		// With several calendars a single calendar's count would be misleading, so
+		// show the total number of doors across all of them.
+		$doors   = number_format_i18n( ADVK_Data::has_multiple_calendars() ? ADVK_Data::door_count_total() : ADVK_Data::door_count() );
 		$entries = class_exists( 'ADVK_Entries' ) ? number_format_i18n( ADVK_Entries::count() ) : '';
 		$items = array(
 			array( 'dashboard', __( 'Übersicht', 'adventura-interactive-advent-calendar' ), admin_url( 'admin.php?page=advk-dashboard' ), '' ),
@@ -100,13 +102,20 @@ class ADVK_Admin_UI {
 			// No Pro add-on installed → point at the upsell page instead.
 			$items[] = array( 'pro', '✨ ' . __( 'Pro', 'adventura-interactive-advent-calendar' ), admin_url( 'admin.php?page=advk-pro-upsell' ), '' );
 		}
-		return $items;
+		// Filterable so companion add-ons can add their own sidebar entry.
+		// Each item is [ key (string), label (string), url (string), count (string) ].
+		return (array) apply_filters( 'advk_admin_nav_items', $items );
 	}
 
 	/** Which nav key matches the current screen. */
 	private function current_key() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen detection, no state change.
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		// Let companion add-ons claim the active state for their own page.
+		$custom = apply_filters( 'advk_admin_current_key', null, $page );
+		if ( null !== $custom ) {
+			return (string) $custom;
+		}
 		if ( 'advk-dashboard' === $page ) {
 			return 'dashboard';
 		}

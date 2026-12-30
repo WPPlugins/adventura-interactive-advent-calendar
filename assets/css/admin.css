@@ -527,10 +527,40 @@
 	opacity: .5;
 	pointer-events: none;
 }
+/* extra shapes in the live preview — smooth SVG silhouettes (same clipPaths as
+   the frontend, injected by admin-preview.js) on a ::before layer. */
+.advk-pv-door.style-egg, .advk-pv-door.style-pumpkin,
+.advk-pv-door.style-star, .advk-pv-door.style-heart,
+.advk-pv-door.style-egg.is-today, .advk-pv-door.style-pumpkin.is-today,
+.advk-pv-door.style-star.is-today, .advk-pv-door.style-heart.is-today,
+.advk-pv-door.style-egg.is-future, .advk-pv-door.style-pumpkin.is-future,
+.advk-pv-door.style-star.is-future, .advk-pv-door.style-heart.is-future {
+	background: transparent; border: 0; box-shadow: none; }
+.advk-pv-door.style-egg::before, .advk-pv-door.style-pumpkin::before,
+.advk-pv-door.style-star::before, .advk-pv-door.style-heart::before {
+	content:""; position:absolute; inset:0; z-index:0;
+	background: color-mix(in oklab, var(--bg-2) 70%, white);
+	filter: drop-shadow(0 4px 6px rgba(40,20,10,.22)); }
+.advk-pv-door.style-egg::before     { clip-path: url(#advk-shape-egg); }
+.advk-pv-door.style-pumpkin::before { clip-path: url(#advk-shape-pumpkin); }
+.advk-pv-door.style-star::before    { clip-path: url(#advk-shape-star); }
+.advk-pv-door.style-heart::before   { clip-path: url(#advk-shape-heart); }
+.advk-pv-door.style-pumpkin::after { /* stem */
+	content:""; position:absolute; top:13%; left:50%; transform:translateX(-50%);
+	width:10%; height:17%; border-radius:3px 3px 2px 2px; z-index:1;
+	background: color-mix(in oklab, var(--accent-2, #2f6b4f) 82%, var(--ink)); }
+.advk-pv-door.style-egg.is-today::before, .advk-pv-door.style-pumpkin.is-today::before,
+.advk-pv-door.style-star.is-today::before, .advk-pv-door.style-heart.is-today::before { background: var(--accent); }
+.advk-pv-door.style-egg.is-future::before, .advk-pv-door.style-pumpkin.is-future::before,
+.advk-pv-door.style-star.is-future::before, .advk-pv-door.style-heart.is-future::before {
+	background: color-mix(in oklab, var(--ink) 12%, transparent); filter:none; }
+
 .advk-pv-num {
 	font-weight: 800;
 	font-size: 14px;
 	color: color-mix(in oklab, var(--ink) 55%, transparent);
+	position: relative;
+	z-index: 1;
 }
 .advk-pv-door.is-today {
 	background: var(--accent);
@@ -837,6 +867,23 @@ body.advk-admin-screen .advk-wrap .button {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
+	align-items: center;
+}
+
+/* Per-calendar switcher on the Türchen list (Adventura Pro). */
+.advk-cal-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+}
+.advk-cal-switch-label {
+	font-weight: 600;
+	color: var(--advk-ink, #1b1b1b);
+	white-space: nowrap;
+}
+.advk-cal-switch select {
+	max-width: 240px;
 }
 
 /* Generic surface panel/card. */
@@ -1777,6 +1824,9 @@ body.post-type-advk_door.advk-admin-screen .advk-correct {
 	line-height: 1;
 }
 .advk-pstatus-prize { font-size: 11px; color: var(--advk-ok); width: 100%; text-align: right; }
+.advk-prize-picks { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 220px; }
+.advk-prize-pick { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.2; cursor: pointer; }
+.advk-prize-pick input { margin: 0; flex: 0 0 auto; }
 .advk-linkbtn { background: none; border: 0; color: var(--advk-danger); cursor: pointer; font-size: 12px; font-weight: 600; }
 .advk-pmore {
 	background: none; border: 0; cursor: pointer; color: var(--advk-soft);
@@ -1971,3 +2021,28 @@ body.post-type-advk_door.advk-admin-screen .advk-correct {
 .advk-xf { display: flex; flex-direction: column; gap: 1px; }
 .advk-xf-l { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--advk-soft); }
 .advk-xf-v { font-size: 14px; color: var(--advk-ink); word-break: break-word; }
+
+/* ---------- Dashboard: multi-calendar cards ---------- */
+.advk-calcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.advk-calcard {
+	border: 1px solid var(--advk-line);
+	border-radius: 12px;
+	padding: 14px 14px 12px;
+	background: #fff;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.advk-calcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.advk-calcard-name { font-weight: 800; font-size: 15px; color: var(--advk-ink); line-height: 1.2; }
+.advk-calcard-state {
+	font-size: 11px; font-weight: 700; white-space: nowrap;
+	padding: 3px 8px; border-radius: 999px;
+	background: var(--advk-line); color: var(--advk-soft);
+}
+.advk-calcard-state.is-live { background: var(--advk-ok-soft); color: var(--advk-ok); }
+.advk-calcard-state.is-done { background: var(--advk-accent-soft); color: var(--advk-accent-2); }
+.advk-calcard-meta { display: flex; gap: 16px; font-size: 13px; color: var(--advk-soft); }
+.advk-calcard-meta strong { color: var(--advk-ink); font-size: 16px; }
+.advk-calcard-actions { display: flex; gap: 6px; margin-top: 2px; }
+.advk-calcard-actions .button { flex: 1; text-align: center; }

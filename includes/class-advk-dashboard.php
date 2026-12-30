@@ -22,7 +22,10 @@ class ADVK_Dashboard {
 	 * @return string[]
 	 */
 	public static function screens() {
-		return array( 'advk-dashboard', 'advk-doors', 'advk-door-edit', 'advk-entries', 'advk-winners', 'advk-settings', 'advk-pro', 'advk-pro-upsell' );
+		// Filterable so companion add-ons (e.g. a private donations page) can
+		// register their own page as an Adventura screen and inherit the branded
+		// chrome, fonts and inline admin CSS. Must return an array of page slugs.
+		return (array) apply_filters( 'advk_admin_screens', array( 'advk-dashboard', 'advk-doors', 'advk-door-edit', 'advk-entries', 'advk-winners', 'advk-settings', 'advk-pro', 'advk-pro-upsell' ) );
 	}
 
 	public function hooks() {
@@ -137,7 +140,7 @@ class ADVK_Dashboard {
 		$todos = array();
 		if ( $today > 1 ) {
 			for ( $d = min( $count, $today - 1 ); $d >= 1; $d-- ) {
-				$c = ( $d >= 1 && $d <= 24 ) ? (int) $per_day[ $d ] : 0;
+				$c = isset( $per_day[ $d ] ) ? (int) $per_day[ $d ] : 0;
 				if ( $c > 0 && empty( $winner_days[ $d ] ) ) {
 					$todos[] = array(
 						/* translators: %d: door day number. */
@@ -217,35 +220,92 @@ class ADVK_Dashboard {
 			</div>
 
 			<div class="advk-cols">
-				<div class="advk-panel">
-					<div class="advk-panel-head">
-						<h2><?php esc_html_e( 'Kalender', 'adventura-interactive-advent-calendar' ); ?></h2>
-						<span class="advk-muted">
-							<?php
-							$open_n = max( 0, min( $count, $today ) - 1 );
-							echo esc_html( sprintf(
-								/* translators: 1: opened count, 2: planned count. */
-								__( '%1$d geöffnet · %2$d geplant', 'adventura-interactive-advent-calendar' ),
-								$open_n,
-								max( 0, $count - $today )
-							) );
-							?>
-						</span>
+				<?php if ( ADVK_Data::has_multiple_calendars() ) : ?>
+					<div class="advk-panel">
+						<div class="advk-panel-head">
+							<h2><?php esc_html_e( 'Kalender', 'adventura-interactive-advent-calendar' ); ?></h2>
+							<span class="advk-muted"><?php echo esc_html( sprintf(
+								/* translators: %d: number of calendars. */
+								_n( '%d Kalender', '%d Kalender', count( ADVK_Data::calendars() ), 'adventura-interactive-advent-calendar' ),
+								count( ADVK_Data::calendars() )
+							) ); ?></span>
+						</div>
+						<div class="advk-calcards">
+							<?php foreach ( ADVK_Data::calendars() as $cal ) :
+								$cslug  = isset( $cal['slug'] ) ? (string) $cal['slug'] : '';
+								$clabel = isset( $cal['label'] ) ? (string) $cal['label'] : $cslug;
+								$cdc    = ADVK_Data::door_count( $cslug );
+								$ctoday = ADVK_Data::today_day( $cslug );
+								$cpart  = class_exists( 'ADVK_Entries' ) ? (int) ADVK_Entries::stats( $cslug )['total'] : 0;
+								if ( $ctoday <= 0 ) {
+									$cstate = 'plan';
+									$cbadge = __( 'noch nicht gestartet', 'adventura-interactive-advent-calendar' );
+								} elseif ( $ctoday > $cdc ) {
+									$cstate = 'done';
+									$cbadge = __( 'beendet', 'adventura-interactive-advent-calendar' );
+								} else {
+									$cstate = 'live';
+									/* translators: %d: door number open today. */
+									$cbadge = sprintf( __( 'läuft · Türchen %d', 'adventura-interactive-advent-calendar' ), $ctoday );
+								}
+								$doors_url = add_query_arg(
+									array_merge( array( 'page' => 'advk-doors' ), '' !== $cslug ? array( 'advk_cal' => $cslug ) : array() ),
+									admin_url( 'admin.php' )
+								);
+								$set_url = '' === $cslug
+									? admin_url( 'admin.php?page=advk-settings' )
+									: (string) apply_filters( 'advk_calendar_settings_url', '', $cslug );
+								?>
+								<div class="advk-calcard">
+									<div class="advk-calcard-top">
+										<span class="advk-calcard-name"><?php echo esc_html( $clabel ); ?></span>
+										<span class="advk-calcard-state is-<?php echo esc_attr( $cstate ); ?>"><?php echo esc_html( $cbadge ); ?></span>
+									</div>
+									<div class="advk-calcard-meta">
+										<span><strong><?php echo esc_html( number_format_i18n( $cdc ) ); ?></strong> <?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?></span>
+										<span><strong><?php echo esc_html( number_format_i18n( $cpart ) ); ?></strong> <?php esc_html_e( 'Teilnahmen', 'adventura-interactive-advent-calendar' ); ?></span>
+									</div>
+									<div class="advk-calcard-actions">
+										<a class="button button-primary" href="<?php echo esc_url( $doors_url ); ?>"><?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?></a>
+										<?php if ( '' !== $set_url ) : ?>
+											<a class="button" href="<?php echo esc_url( $set_url ); ?>"><?php esc_html_e( 'Einstellungen', 'adventura-interactive-advent-calendar' ); ?></a>
+										<?php endif; ?>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						</div>
 					</div>
-					<div class="advk-doorgrid">
-						<?php for ( $d = 1; $d <= $count; $d++ ) :
-							$st  = ( $today && $d < $today ) ? 'open' : ( ( $today && $d === $today ) ? 'today' : 'plan' );
-							$c   = ( $d >= 1 && $d <= 24 ) ? (int) $per_day[ $d ] : 0;
-							$cls = 'advk-doortile' . ( 'today' === $st ? ' is-today' : ( 'plan' === $st ? ' is-plan' : '' ) );
-							$sub = 'today' === $st ? __( 'heute', 'adventura-interactive-advent-calendar' ) : ( 'plan' === $st ? '' : (string) $c );
-							?>
-							<a class="<?php echo esc_attr( $cls ); ?>" href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ADVK_Doors_CPT::POST_TYPE ) ); ?>" title="<?php echo esc_attr( isset( $sponsor[ $d ] ) ? $sponsor[ $d ] : '' ); ?>">
-								<span class="n"><?php echo esc_html( $d ); ?></span>
-								<span class="s"><?php echo esc_html( $sub ); ?></span>
-							</a>
-						<?php endfor; ?>
+				<?php else : ?>
+					<div class="advk-panel">
+						<div class="advk-panel-head">
+							<h2><?php esc_html_e( 'Kalender', 'adventura-interactive-advent-calendar' ); ?></h2>
+							<span class="advk-muted">
+								<?php
+								$open_n = max( 0, min( $count, $today ) - 1 );
+								echo esc_html( sprintf(
+									/* translators: 1: opened count, 2: planned count. */
+									__( '%1$d geöffnet · %2$d geplant', 'adventura-interactive-advent-calendar' ),
+									$open_n,
+									max( 0, $count - $today )
+								) );
+								?>
+							</span>
+						</div>
+						<div class="advk-doorgrid">
+							<?php for ( $d = 1; $d <= $count; $d++ ) :
+								$st  = ( $today && $d < $today ) ? 'open' : ( ( $today && $d === $today ) ? 'today' : 'plan' );
+								$c   = isset( $per_day[ $d ] ) ? (int) $per_day[ $d ] : 0;
+								$cls = 'advk-doortile' . ( 'today' === $st ? ' is-today' : ( 'plan' === $st ? ' is-plan' : '' ) );
+								$sub = 'today' === $st ? __( 'heute', 'adventura-interactive-advent-calendar' ) : ( 'plan' === $st ? '' : (string) $c );
+								?>
+								<a class="<?php echo esc_attr( $cls ); ?>" href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ADVK_Doors_CPT::POST_TYPE ) ); ?>" title="<?php echo esc_attr( isset( $sponsor[ $d ] ) ? $sponsor[ $d ] : '' ); ?>">
+									<span class="n"><?php echo esc_html( $d ); ?></span>
+									<span class="s"><?php echo esc_html( $sub ); ?></span>
+								</a>
+							<?php endfor; ?>
+						</div>
 					</div>
-				</div>
+				<?php endif; ?>
 
 				<div class="advk-col">
 					<div class="advk-panel">

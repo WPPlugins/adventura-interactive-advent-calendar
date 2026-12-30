@@ -45,12 +45,21 @@ class ADVK_Doors_Admin {
 			return;
 		}
 
-		$count = ADVK_Data::door_count();
-		$today = ADVK_Data::today_day();
-		$opts  = ADVK_Settings::get_options();
+		// Which calendar are we managing? (Adventura Pro — the default calendar is
+		// '' and behaves exactly as before.) Each calendar has its OWN days 1..N,
+		// so the whole list is scoped to the selected calendar.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter from a link; capability-guarded above.
+		$req_cal = isset( $_GET['advk_cal'] ) ? sanitize_title( wp_unslash( $_GET['advk_cal'] ) ) : '';
+		$sel_cal = ADVK_Data::normalize_calendar( $req_cal );
+
+		$count = ADVK_Data::door_count( $sel_cal );
+		$today = ADVK_Data::today_day( $sel_cal );
+		$opts  = ADVK_Settings::get_options( $sel_cal );
 		$mode  = isset( $opts['reveal_mode'] ) ? (string) $opts['reveal_mode'] : 'advent';
 
-		// Published / editable door posts, indexed by day.
+		// Published / editable door posts of THIS calendar, indexed by day. Doors
+		// assigned to a different calendar are skipped, so a day 1 in one calendar
+		// never shadows a day 1 in another.
 		$post_by_day = array();
 		$posts       = get_posts(
 			array(
@@ -61,18 +70,23 @@ class ADVK_Doors_Admin {
 			)
 		);
 		foreach ( $posts as $p ) {
+			$pcal = ADVK_Data::normalize_calendar( (string) get_post_meta( $p->ID, '_advk_calendar', true ) );
+			if ( $pcal !== $sel_cal ) {
+				continue;
+			}
 			$d = (int) get_post_meta( $p->ID, '_advk_day', true );
 			if ( $d >= 1 && $d <= $count && ! isset( $post_by_day[ $d ] ) ) {
 				$post_by_day[ $d ] = $p;
 			}
 		}
 
-		// Fallback sponsor names (default calendar) + participation counts.
+		// Fallback sponsor names (demo content for the default calendar only) +
+		// participation counts, both scoped to the selected calendar.
 		$name_by_day = array();
-		foreach ( ADVK_Data::get_calendar() as $cd ) {
+		foreach ( ADVK_Data::get_calendar( $sel_cal ) as $cd ) {
 			$name_by_day[ (int) $cd['day'] ] = (string) $cd['sponsor'];
 		}
-		$stats   = ADVK_Entries::stats();
+		$stats   = ADVK_Entries::stats( $sel_cal );
 		$per_day = $stats['per_day'];
 
 		// Build the door items.
@@ -91,8 +105,10 @@ class ADVK_Doors_Admin {
 			}
 			$post  = isset( $post_by_day[ $d ] ) ? $post_by_day[ $d ] : null;
 			$name  = $post ? get_the_title( $post ) : ( isset( $name_by_day[ $d ] ) ? $name_by_day[ $d ] : '' );
-			$count_n = ( $d >= 1 && $d <= 24 ) ? (int) $per_day[ $d ] : 0;
-			$edit  = $post ? ADVK_Door_Editor::edit_url( (int) $post->ID ) : ADVK_Door_Editor::edit_url( 0 );
+			$count_n = isset( $per_day[ $d ] ) ? (int) $per_day[ $d ] : 0;
+			$edit  = $post
+				? ADVK_Door_Editor::edit_url( (int) $post->ID, $sel_cal )
+				: ADVK_Door_Editor::edit_url( 0, $sel_cal, $d );
 			$items[] = array(
 				'day'    => $d,
 				'status' => $status,
@@ -116,8 +132,13 @@ class ADVK_Doors_Admin {
 			'plan'  => array( __( 'Geplant', 'adventura-interactive-advent-calendar' ), 'is-plan' ),
 		);
 
-		$new_url     = ADVK_Door_Editor::edit_url( 0 );
+		$new_url     = ADVK_Door_Editor::edit_url( 0, $sel_cal );
 		$preview_url = ADVK_Data::calendar_page_url();
+
+		// Calendar switcher (only with Adventura Pro + more than one calendar).
+		$calendars  = ADVK_Data::calendars();
+		$multi_cal  = count( $calendars ) > 1;
+		$list_base  = admin_url( 'admin.php' );
 		?>
 		<div class="wrap advk-wrap advk-wrap--wide">
 
@@ -128,9 +149,44 @@ class ADVK_Doors_Admin {
 					<h1><?php esc_html_e( 'Türchen', 'adventura-interactive-advent-calendar' ); ?></h1>
 				</div>
 				<div class="advk-ph-actions">
+					<?php if ( $multi_cal ) : ?>
+						<form method="get" action="<?php echo esc_url( $list_base ); ?>" class="advk-cal-switch">
+							<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>" />
+							<label class="screen-reader-text" for="advk-cal-switch"><?php esc_html_e( 'Kalender', 'adventura-interactive-advent-calendar' ); ?></label>
+							<span class="advk-cal-switch-label">✨ <?php esc_html_e( 'Kalender:', 'adventura-interactive-advent-calendar' ); ?></span>
+							<select name="advk_cal" id="advk-cal-switch" onchange="this.form.submit()">
+								<?php foreach ( $calendars as $c ) : ?>
+									<option value="<?php echo esc_attr( $c['slug'] ); ?>" <?php selected( $sel_cal, $c['slug'] ); ?>><?php echo esc_html( $c['label'] ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</form>
+					<?php endif; ?>
+					<?php
+					/**
+					 * Extra actions beside the calendar switcher (e.g. Adventura Pro
+					 * adds a link to the current calendar's settings page).
+					 *
+					 * @param string $sel_cal Currently selected calendar slug.
+					 */
+					do_action( 'advk_doors_calendar_actions', $sel_cal );
+					?>
 					<a class="button button-primary" href="<?php echo esc_url( $new_url ); ?>"><?php esc_html_e( '+ Neues Türchen', 'adventura-interactive-advent-calendar' ); ?></a>
 				</div>
 			</div>
+			<?php if ( $multi_cal && '' !== $sel_cal ) : ?>
+				<?php
+				$cal_label = $sel_cal;
+				foreach ( $calendars as $c ) {
+					if ( $c['slug'] === $sel_cal ) {
+						$cal_label = $c['label'];
+						break;
+					}
+				}
+				?>
+				<div class="advk-cal-note notice notice-info inline" style="margin:0 0 16px;">
+					<p><?php echo esc_html( sprintf( /* translators: %s: calendar name. */ __( 'Du bearbeitest die Türchen des Kalenders „%s". Jeder Kalender hat eigene Tage 1–24; neue Türchen werden diesem Kalender zugeordnet.', 'adventura-interactive-advent-calendar' ), $cal_label ) ); ?></p>
+				</div>
+			<?php endif; ?>
 
 			<div class="advk-doorbar">
 				<div class="advk-filters" id="advk-door-filters">

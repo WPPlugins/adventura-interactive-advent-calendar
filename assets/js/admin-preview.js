@@ -11,7 +11,33 @@
 		return;
 	}
 
-	var OPT = ( window.ADVK_PREVIEW && window.ADVK_PREVIEW.option ) || 'advk_settings';
+	// Smooth SVG silhouettes for egg/pumpkin/star/heart preview tiles — MUST match
+	// the defs in adventura.js (frontend). Injected once per document.
+	( function ensureDoorShapes() {
+		if ( document.getElementById( 'advk-shape-defs' ) ) { return; }
+		var wrap = document.createElement( 'div' );
+		wrap.setAttribute( 'aria-hidden', 'true' );
+		wrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+		wrap.innerHTML =
+			'<svg id="advk-shape-defs" width="0" height="0" focusable="false" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+			'<defs>' +
+			'<clipPath id="advk-shape-egg" clipPathUnits="objectBoundingBox"><path d="M0.5 1 a0.375 0.375 0 0 0 0.375 -0.375 c0 -0.2696 -0.1875 -0.625 -0.375 -0.625 S0.125 0.3554 0.125 0.625 a0.375 0.375 0 0 0 0.375 0.375 Z"/></clipPath>' +
+			'<clipPath id="advk-shape-pumpkin" clipPathUnits="objectBoundingBox"><path d="M0.5 0.22 C0.36 0.22 0.22 0.3 0.14 0.4 C0.06 0.48 0.04 0.54 0.04 0.6 C0.04 0.74 0.12 0.86 0.23 0.88 C0.3 0.892 0.34 0.85 0.4 0.855 C0.44 0.86 0.46 0.9 0.5 0.9 C0.54 0.9 0.56 0.86 0.6 0.855 C0.66 0.85 0.7 0.892 0.77 0.88 C0.88 0.86 0.96 0.74 0.96 0.6 C0.96 0.54 0.94 0.48 0.86 0.4 C0.78 0.3 0.64 0.22 0.5 0.22 Z"/></clipPath>' +
+			'<clipPath id="advk-shape-star" clipPathUnits="objectBoundingBox"><path d="M0.5 0.03 L0.618 0.38 L0.99 0.38 L0.69 0.605 L0.806 0.96 L0.5 0.74 L0.194 0.96 L0.31 0.605 L0.01 0.38 L0.382 0.38 Z"/></clipPath>' +
+			'<clipPath id="advk-shape-heart" clipPathUnits="objectBoundingBox"><path d="M0.5 0.92 C0.2 0.72 0.02 0.52 0.02 0.31 C0.02 0.14 0.15 0.04 0.29 0.04 C0.4 0.04 0.48 0.12 0.5 0.2 C0.52 0.12 0.6 0.04 0.71 0.04 C0.85 0.04 0.98 0.14 0.98 0.31 C0.98 0.52 0.8 0.72 0.5 0.92 Z"/></clipPath>' +
+			'</defs></svg>';
+		( document.body || document.documentElement ).appendChild( wrap );
+	}() );
+
+	var CFG = window.ADVK_PREVIEW || {};
+	var OPT = CFG.option || 'advk_settings';
+	// How form fields are named. The global settings page uses advk_settings[key];
+	// Adventura Pro's per-calendar editor uses advk_calset[settings][key], so the
+	// prefix/suffix are configurable. INHERIT holds the effective global values a
+	// per-calendar field falls back to when left empty (= "inherit global").
+	var PREFIX  = CFG.fieldPrefix || ( OPT + '[' );
+	var SUFFIX  = CFG.fieldSuffix || ']';
+	var INHERIT = CFG.inherit || {};
 
 	// Theme token presets mirror assets/css/adventura.css.
 	var THEMES = {
@@ -72,15 +98,20 @@
 	};
 
 	function field( key ) {
-		return root.ownerDocument.querySelector( '[name="' + OPT + '[' + key + ']"]' );
+		return root.ownerDocument.querySelector( '[name="' + PREFIX + key + SUFFIX + '"]' );
 	}
 
 	function val( key, fallback ) {
 		var el = field( key );
-		if ( ! el ) {
-			return fallback;
+		var v  = el ? el.value : '';
+		if ( v ) {
+			return v;
 		}
-		return el.value || fallback;
+		// Empty field → inherit the global value if one was provided, else fallback.
+		if ( Object.prototype.hasOwnProperty.call( INHERIT, key ) && '' !== INHERIT[ key ] && null !== INHERIT[ key ] ) {
+			return INHERIT[ key ];
+		}
+		return fallback;
 	}
 
 	function applyTokens( stage ) {

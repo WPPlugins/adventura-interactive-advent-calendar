@@ -187,6 +187,52 @@
 .advk-app .door--ornament .door-face { border-radius: 50%; }
 .advk-app .door--gift .door-face { border-radius: 14px; }
 
+/* --- extra shapes: egg, pumpkin, star, heart.
+   Each is a smooth SVG silhouette applied as clip-path on a ::before layer, so
+   the day number (a child of .door-face) is never clipped. The <clipPath> defs
+   (#advk-shape-egg|pumpkin|star|heart) are injected once per page by
+   adventura.js (and admin-preview.js for the admin preview). --- */
+.advk-app .door--egg:not(.door--custom) .door-face,
+.advk-app .door--pumpkin:not(.door--custom) .door-face,
+.advk-app .door--star:not(.door--custom) .door-face,
+.advk-app .door--heart:not(.door--custom) .door-face {
+	background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.advk-app .door--egg .door-face::before,
+.advk-app .door--pumpkin .door-face::before,
+.advk-app .door--star .door-face::before,
+.advk-app .door--heart .door-face::before {
+	content:""; position:absolute; inset:0; z-index:0; background: var(--tile);
+	filter: drop-shadow(0 7px 9px rgba(40,20,10,.22)); }
+.advk-app .door--egg     .door-face::before { clip-path: url(#advk-shape-egg); }
+.advk-app .door--pumpkin .door-face::before { clip-path: url(#advk-shape-pumpkin); }
+.advk-app .door--star    .door-face::before { clip-path: url(#advk-shape-star); }
+.advk-app .door--heart   .door-face::before { clip-path: url(#advk-shape-heart); }
+.advk-app .door--custom  .door-face::before { display:none; clip-path:none; }
+/* pumpkin stem (green), on ::after (otherwise only used by custom-image doors) */
+.advk-app .door--pumpkin:not(.door--custom) .door-face::after {
+	content:""; position:absolute; top:13%; left:50%; transform:translateX(-50%);
+	width:10%; height:17%; border-radius:4px 4px 2px 2px; z-index:1;
+	background: color-mix(in oklab, var(--accent-2, #2f6b4f) 82%, var(--ink)); }
+.advk-app .door--egg .door-num, .advk-app .door--pumpkin .door-num,
+.advk-app .door--star .door-num, .advk-app .door--heart .door-num { position:relative; z-index:2; }
+.advk-app .door--egg .topbar, .advk-app .door--pumpkin .topbar,
+.advk-app .door--star .topbar, .advk-app .door--heart .topbar { display:none; }
+/* state fills on the silhouette layer */
+.advk-app .door--egg:not(.door--custom).state--today .door-face::before,
+.advk-app .door--pumpkin:not(.door--custom).state--today .door-face::before,
+.advk-app .door--star:not(.door--custom).state--today .door-face::before,
+.advk-app .door--heart:not(.door--custom).state--today .door-face::before { background: var(--accent); }
+.advk-app .door--egg.state--future .door-face::before,
+.advk-app .door--pumpkin.state--future .door-face::before,
+.advk-app .door--star.state--future .door-face::before,
+.advk-app .door--heart.state--future .door-face::before {
+	background: color-mix(in oklab, var(--ink) 12%, transparent); filter:none; }
+.advk-app .door--egg.is-done .door-face::before,
+.advk-app .door--pumpkin.is-done .door-face::before,
+.advk-app .door--star.is-done .door-face::before,
+.advk-app .door--heart.is-done .door-face::before {
+	background: color-mix(in oklab, var(--accent) 20%, var(--tile)); }
+
 .advk-app .door-num { font-family:"Bricolage Grotesque", sans-serif; font-weight:700; font-optical-sizing:auto;
 	font-size: clamp(28px, 6.2vw, 46px); color: var(--tile-ink); line-height:1; letter-spacing:-1px;
 	position:relative; z-index:2; }
@@ -580,3 +626,22 @@
 	gap:10px; margin-top: clamp(18px,3vw,28px); }
 .advk-app .advk-share-label { font-size:13px; font-weight:700; color: var(--ink-soft); }
 .advk-app .advk-share-row .advk-share { margin-top:0; }
+
+/* Egg/pumpkin/star/heart are shape-only (clip-path lives on ::before). Never
+   draw the rectangular face border/background/shadow in ANY state — the ::before
+   carries the fill. Placed last + with :not(.door--custom) so it wins over the
+   generic today/future/done face rules above (avoids a stray dashed rectangle). */
+.advk-app .door--egg:not(.door--custom).state--today .door-face,
+.advk-app .door--pumpkin:not(.door--custom).state--today .door-face,
+.advk-app .door--star:not(.door--custom).state--today .door-face,
+.advk-app .door--heart:not(.door--custom).state--today .door-face,
+.advk-app .door--egg:not(.door--custom).state--future .door-face,
+.advk-app .door--pumpkin:not(.door--custom).state--future .door-face,
+.advk-app .door--star:not(.door--custom).state--future .door-face,
+.advk-app .door--heart:not(.door--custom).state--future .door-face,
+.advk-app .door--egg:not(.door--custom).is-done .door-face,
+.advk-app .door--pumpkin:not(.door--custom).is-done .door-face,
+.advk-app .door--star:not(.door--custom).is-done .door-face,
+.advk-app .door--heart:not(.door--custom).is-done .door-face {
+	background: transparent; border: 0; box-shadow: none; overflow: visible;
+}

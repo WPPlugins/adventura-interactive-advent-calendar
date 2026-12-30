@@ -55,7 +55,9 @@ class ADVK_Winners {
 		$day   = isset( $_POST['day'] ) ? (int) $_POST['day'] : 0;
 		$entry = isset( $_POST['entry'] ) ? (int) $_POST['entry'] : 0;
 		$cal   = $this->current_calendar();
-		$opts  = ADVK_Settings::get_options();
+		// Winner e-mails use this calendar's own templates / sender when set
+		// (Adventura Pro per-calendar settings); default calendar = global.
+		$opts  = ADVK_Settings::get_options( $cal );
 
 		if ( $entry > 0 ) {
 			// Notify a single winner.

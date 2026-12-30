@@ -434,10 +434,12 @@ class ADVK_Entries {
 		$sql_pd  = "SELECT day, COUNT(*) AS c FROM {$table} WHERE {$cal_where} GROUP BY day";
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $cal_where is a fixed literal; the calendar value is bound.
 		$rows    = null !== $calendar ? $wpdb->get_results( $wpdb->prepare( $sql_pd, (string) $calendar ), ARRAY_A ) : $wpdb->get_results( $sql_pd, ARRAY_A );
-		$per_day = array_fill( 1, 24, 0 );
+		// Door count can be up to 31 (startdate mode / per-calendar Pro counts), so
+		// cover the full 1..31 range — not just the classic 24 Advent days.
+		$per_day = array_fill( 1, 31, 0 );
 		foreach ( $rows as $r ) {
 			$d = (int) $r['day'];
-			if ( $d >= 1 && $d <= 24 ) {
+			if ( $d >= 1 && $d <= 31 ) {
 				$per_day[ $d ] = (int) $r['c'];
 			}
 		}

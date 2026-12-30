@@ -11,6 +11,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ADVK_Data {
 
 	/**
+	 * Render-context calendar slug. Set while a specific calendar is being
+	 * rendered/processed so that ADVK_Settings::get_options() (called in many
+	 * places without a calendar argument) can resolve per-calendar overrides.
+	 * '' = default calendar (global options).
+	 *
+	 * @var string
+	 */
+	private static $context_calendar = '';
+
+	/**
+	 * Set the render-context calendar. Pass '' to clear it.
+	 *
+	 * @param string $slug Calendar slug (normalized to a registered calendar).
+	 */
+	public static function set_context_calendar( $slug ) {
+		self::$context_calendar = self::normalize_calendar( (string) $slug );
+	}
+
+	/**
+	 * Current render-context calendar slug ('' = default).
+	 *
+	 * @return string
+	 */
+	public static function context_calendar() {
+		return self::$context_calendar;
+	}
+
+	/**
 	 * Festive filler questions used as the 2nd quiz question per door
 	 * (cycled, matching the prototype's FESTLICH[i % len]).
 	 *
@@ -279,7 +307,9 @@ class ADVK_Data {
 	 * @return int
 	 */
 	public static function door_count( $calendar = '' ) {
-		$opts  = ADVK_Settings::get_options();
+		// Per-calendar options (Adventura Pro may override the count per calendar);
+		// identical to the global options for the default calendar.
+		$opts  = ADVK_Settings::get_options( $calendar );
 		$count = isset( $opts['door_count'] ) ? (int) $opts['door_count'] : 24;
 		$count = max( 1, min( 31, $count ) );
 		/**
@@ -292,6 +322,21 @@ class ADVK_Data {
 		 */
 		$count = (int) apply_filters( 'advk_door_count', $count, (string) $calendar );
 		return max( 1, min( 31, $count ) );
+	}
+
+	/**
+	 * Total number of doors across ALL registered calendars. Used for admin
+	 * summaries (e.g. the menu badge) where a single calendar's count would be
+	 * misleading once more than one calendar exists.
+	 *
+	 * @return int Sum of door counts over every calendar.
+	 */
+	public static function door_count_total() {
+		$total = 0;
+		foreach ( self::calendars() as $c ) {
+			$total += self::door_count( isset( $c['slug'] ) ? (string) $c['slug'] : '' );
+		}
+		return $total;
 	}
 
 	/**
@@ -502,7 +547,7 @@ class ADVK_Data {
 	 */
 	public static function today_day( $calendar = '' ) {
 		$calendar = (string) $calendar;
-		$opts     = ADVK_Settings::get_options();
+		$opts     = ADVK_Settings::get_options( $calendar );
 		$count    = self::door_count( $calendar );
 		$override = isset( $opts['today_override'] ) ? (int) $opts['today_override'] : 0;
 
@@ -524,7 +569,10 @@ class ADVK_Data {
 					$today_ts = strtotime( wp_date( 'Y-m-d' ) . ' 00:00:00' );
 					if ( $start_ts && $today_ts >= $start_ts ) {
 						$days   = (int) floor( ( $today_ts - $start_ts ) / DAY_IN_SECONDS ) + 1;
-						$result = max( 0, min( $count, $days ) );
+						// Clamp to one past the last door once the run is over: every
+						// door stays revealed, but none counts as "today", so the
+						// participation gate closes instead of leaving the last door open.
+						$result = max( 0, min( $count + 1, $days ) );
 					}
 				}
 			} else {
@@ -532,7 +580,17 @@ class ADVK_Data {
 				$month = (int) wp_date( 'n' );
 				$day   = (int) wp_date( 'j' );
 				if ( 12 === $month && $day >= 1 ) {
-					$result = min( $count, $day );
+					// Clamp to one past the last door once the season is over
+					// (e.g. Dec 25+ on a 24-door calendar): every door stays
+					// revealed, but none counts as "today", so participation
+					// closes instead of leaving the final door open all week.
+					$result = min( $count + 1, $day );
+				} else {
+					// Outside December the season is over (or between yearly
+					// runs): keep every door permanently revealed but accept no
+					// participation (today sits one past the last door). On the
+					// next 1 December this resets to the daily countdown by itself.
+					$result = $count + 1;
 				}
 			}
 		}
@@ -545,6 +603,44 @@ class ADVK_Data {
 		 * @param string $calendar Calendar slug ('' = default calendar).
 		 */
 		return (int) apply_filters( 'advk_today_day', $result, $calendar );
+	}
+
+	/**
+	 * Days (in addition to "today") that are still open for participation right
+	 * now — e.g. doors that were unreachable during a hosting outage and should
+	 * accept late entries. Empty by default; a companion plugin / add-on supplies
+	 * the list through the `advk_late_open_days` filter. Returns only valid,
+	 * already-opened past days so it can never unlock a future door.
+	 *
+	 * @param string $calendar Calendar slug ('' = default).
+	 * @return int[] Sorted, unique day numbers (< today).
+	 */
+	public static function late_open_days( $calendar = '' ) {
+		$calendar = (string) $calendar;
+		$today    = self::today_day( $calendar );
+		$count    = self::door_count( $calendar );
+
+		/**
+		 * Extra days that remain open for participation beyond their own day.
+		 * Return an array of day numbers. The core keeps only valid past days.
+		 *
+		 * @param int[]  $days     Day numbers (default none).
+		 * @param int    $today    The active "today" day.
+		 * @param string $calendar Calendar slug ('' = default).
+		 */
+		$days = (array) apply_filters( 'advk_late_open_days', array(), $today, $calendar );
+
+		$clean = array();
+		foreach ( $days as $d ) {
+			$d = (int) $d;
+			// Only already-opened, valid doors — never today's (handled by the
+			// normal gate) and never a future one.
+			if ( $d >= 1 && $d <= $count && $d < $today ) {
+				$clean[ $d ] = $d;
+			}
+		}
+		ksort( $clean );
+		return array_values( $clean );
 	}
 
 	/**
@@ -580,8 +676,10 @@ class ADVK_Data {
 
 		foreach ( $posts as $post ) {
 			// A door belongs to the calendar stored in `_advk_calendar` (missing /
-			// empty = the default calendar). Doors of other calendars are skipped.
-			$door_cal = (string) get_post_meta( $post->ID, '_advk_calendar', true );
+			// empty = the default calendar). Normalize so an orphaned slug (its
+			// calendar was deleted) falls back to the default calendar here exactly
+			// as it does in the admin — otherwise the door would vanish everywhere.
+			$door_cal = self::normalize_calendar( (string) get_post_meta( $post->ID, '_advk_calendar', true ) );
 			if ( $door_cal !== $calendar ) {
 				continue;
 			}

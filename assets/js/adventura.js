@@ -7,22 +7,36 @@
 ( function () {
 	'use strict';
 
-	// Prefer the JSON data island (read as text, so it survives consent managers
-	// / cache optimizers that rewrite inline <script> to type="text/plain"); fall
-	// back to the legacy window.ADVK_DATA from wp_localize_script.
-	if ( ! window.ADVK_DATA ) {
-		try {
-			var _advEl = document.querySelector( 'script.advk-data' );
-			if ( _advEl && _advEl.textContent ) {
-				window.ADVK_DATA = JSON.parse( _advEl.textContent );
-			}
-		} catch ( _e ) {}
-	}
-
-	var DATA = window.ADVK_DATA || {};
-	var I18N = DATA.i18n || {};
 	var STORE_KEY = 'adventura.completed';
 	var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+	// Read THIS calendar instance's own JSON data island. Each [advk_calendar]
+	// embeds its own <script class="advk-data"> INSIDE its .advk-app wrapper, so
+	// several calendars on one page stay fully independent. The island is read as
+	// text, so it survives consent managers / cache optimizers that rewrite inline
+	// <script> to type="text/plain". Falls back to the legacy window.ADVK_DATA
+	// (wp_localize_script) for a single-instance page without an inner island.
+	function instanceData( appEl ) {
+		var el = appEl.querySelector( 'script.advk-data' );
+		if ( el && el.textContent ) {
+			try { return JSON.parse( el.textContent ); } catch ( e ) {}
+		}
+		return window.ADVK_DATA || {};
+	}
+
+	/* Everything below is created PER calendar instance so that DATA, I18N, LIVE
+	   and every closure over them stay isolated between calendars on one page. */
+	function createInstance( appEl ) {
+
+	var DATA = instanceData( appEl );
+	var I18N = DATA.i18n || {};
+
+	// Per-calendar "already played" storage key, so progress on one calendar
+	// never bleeds into another on the same site (e.g. the main Advent calendar
+	// and a separate Easter calendar). The default calendar keeps the original
+	// key for backward compatibility with existing visitors' saved progress.
+	var completedKey = STORE_KEY
+		+ ( ( DATA.settings && DATA.settings.calendar ) ? ':' + DATA.settings.calendar : '' );
 
 	/* ------------------------------------------------------------
 	   Cache-proof live state.
@@ -50,14 +64,20 @@
 				var start = new Date( parseInt( p[0], 10 ), parseInt( p[1], 10 ) - 1, parseInt( p[2], 10 ), 0, 0, 0, 0 );
 				if ( ! isNaN( start.getTime() ) && midnight >= start ) {
 					var days = Math.floor( ( midnight - start ) / 86400000 ) + 1;
-					return Math.max( 0, Math.min( count, days ) );
+					// Clamp to one past the last door once the season is over, so
+					// every door stays revealed but none counts as "today" (no
+					// participation). Matches ADVK_Data::today_day() on the server.
+					return Math.max( 0, Math.min( count + 1, days ) );
 				}
 			}
 			return 0;
 		}
-		// Advent mode: doors map to December dates (month index 11).
-		if ( 11 === now.getMonth() ) { return Math.min( count, now.getDate() ); }
-		return 0;
+		// Advent mode: doors map to December dates (month index 11). After the
+		// season (Dec 25+ and all months outside December) clamp to count+1 so
+		// every door stays revealed but participation is closed — matches the
+		// server. Resets to the daily countdown on 1 December.
+		if ( 11 === now.getMonth() ) { return Math.min( count + 1, now.getDate() ); }
+		return count + 1;
 	}
 
 	var LIVE = {
@@ -87,6 +107,27 @@
 				if ( res && res.success && res.data ) {
 					if ( res.data.nonce ) { LIVE.nonce = res.data.nonce; }
 					if ( null != res.data.today ) { LIVE.today = parseInt( res.data.today, 10 ) || 0; }
+					// Hydrate door content delivered by the uncached endpoint. Used
+					// when future doors are veiled in the (cacheable) data island:
+					// as a door opens, its real content arrives here and is merged
+					// into the existing door objects in place, so the renderer — which
+					// holds a reference to the same array — picks it up on redraw.
+					if ( res.data.doors && res.data.doors.length && DATA.doors && DATA.doors.length ) {
+						var byDay = {};
+						res.data.doors.forEach( function ( dd ) { if ( dd && null != dd.day ) { byDay[ dd.day ] = dd; } } );
+						DATA.doors.forEach( function ( d ) {
+							if ( ! d || ! byDay[ d.day ] ) { return; }
+							// Only flag a redraw when this door was actually veiled
+							// (no content yet) — avoids a needless redraw on fresh loads.
+							var veiled = ( ! d.quiz || ! d.quiz.length ) && ! d.prize
+								&& ( ! d.prizes || ! d.prizes.length );
+							var src = byDay[ d.day ];
+							for ( var k in src ) {
+								if ( Object.prototype.hasOwnProperty.call( src, k ) ) { d[ k ] = src[ k ]; }
+							}
+							if ( veiled ) { LIVE.hydrated = true; }
+						} );
+					}
 				}
 				if ( cb ) { cb(); }
 			} )
@@ -375,12 +416,12 @@
 	/* ---------- progress persistence ---------- */
 	function loadCompleted() {
 		try {
-			var raw = localStorage.getItem( STORE_KEY );
+			var raw = localStorage.getItem( completedKey );
 			return new Set( raw ? JSON.parse( raw ) : [] );
 		} catch ( e ) { return new Set(); }
 	}
 	function saveCompleted( set ) {
-		try { localStorage.setItem( STORE_KEY, JSON.stringify( [].concat( Array.from( set ) ) ) ); } catch ( e ) {}
+		try { localStorage.setItem( completedKey, JSON.stringify( [].concat( Array.from( set ) ) ) ); } catch ( e ) {}
 	}
 
 	function pad2( n ) { return ( n < 10 ? '0' : '' ) + n; }
@@ -497,10 +538,25 @@
 	   ============================================================ */
 	function App( appEl ) {
 		var root = appEl.querySelector( '.advk-root' );
+		// The [advk_winners] block reuses the .advk-app wrapper (for the scoped
+		// theme CSS) but has no .advk-root — it is server-rendered, not a calendar.
+		// Bail out cleanly so it is never treated as a calendar instance.
+		if ( ! root ) { return; }
 		var settings = DATA.settings || {};
 		var doors = DATA.doors || [];
 		var today = LIVE.today;
 		var completed = loadCompleted();
+		// Keep only completions for days that actually exist in THIS calendar, so a
+		// stale or cross-calendar entry can never show nonsense like "2 von 1".
+		( function () {
+			var valid = {};
+			doors.forEach( function ( d ) { if ( d && null != d.day ) { valid[ d.day ] = true; } } );
+			var changed = false;
+			Array.from( completed ).forEach( function ( day ) {
+				if ( ! valid[ day ] ) { completed.delete( day ); changed = true; }
+			} );
+			if ( changed ) { saveCompleted( completed ); }
+		} )();
 		var countdownTimer = null;
 
 		function dayState( d ) {
@@ -535,7 +591,7 @@
 					h( 'span', { class: 'pc' }, icon( 'star', 15 ) ),
 					h( 'span', {},
 						h( 'b', { text: String( completed.size ) } ),
-						document.createTextNode( fmt( t( 'playedSuffix', ' von %1$s %2$s gespielt' ), total, ( settings.itemPlural || 'Türchen' ) ) )
+						document.createTextNode( fmt( t( 'playedSuffix', ' von %1$s %2$s gespielt' ), total, ( 1 === total ? ( settings.itemSingular || 'Türchen' ) : ( settings.itemPlural || 'Türchen' ) ) ) )
 					),
 					streak >= 2 ? h( 'span', { class: 'cal-streak', text: fmt( t( 'streak', '🔥 Serie: %s' ), streak ) } ) : null
 				),
@@ -666,7 +722,11 @@
 		// Correct the unlock day from the authoritative, uncached endpoint and
 		// pick up a fresh nonce — this is what defeats a stale full-page cache.
 		refreshState( function () {
-			if ( today !== LIVE.today ) { today = LIVE.today; try { renderCalendar(); } catch ( e ) {} }
+			if ( today !== LIVE.today || LIVE.hydrated ) {
+				today = LIVE.today;
+				LIVE.hydrated = false;
+				try { renderCalendar(); } catch ( e ) {}
+			}
 		} );
 		if ( settings.particles === 'snow' ) { startSnow( appEl ); }
 	}
@@ -680,9 +740,14 @@
 
 		// Participation is only allowed on the door's own day. Past doors can
 		// still be opened (sponsor + prize) but show an "entry closed" notice
-		// instead of the quiz/form. The server enforces the same rule.
-		var todayDay = LIVE.today;
-		var canEnter = ( parseInt( data.day, 10 ) === todayDay ) || !! settings.adminPreview;
+		// instead of the quiz/form. The server enforces the same rule. Days
+		// flagged as "late open" (settings.openDays, e.g. outage make-up days)
+		// additionally keep the form available.
+		var todayDay   = LIVE.today;
+		var thisDay    = parseInt( data.day, 10 );
+		var openDays   = Array.isArray( settings.openDays ) ? settings.openDays : [];
+		var lateOpen   = openDays.indexOf( thisDay ) !== -1;
+		var canEnter   = ( thisDay === todayDay ) || lateOpen || !! settings.adminPreview;
 
 		// Admin can hide the sponsor branding and/or the prizes (e.g. a plain
 		// "doors + text" calendar). Defaults: both shown.
@@ -1276,13 +1341,41 @@
 		render();
 	}
 
+	App( appEl );
+
+	} /* ---------- end createInstance ---------- */
+
 	/* ---------- boot ---------- */
+	// Smooth SVG silhouettes for the egg/pumpkin/star/heart door styles, applied
+	// in CSS via `clip-path: url(#advk-shape-*)`. Normalised (objectBoundingBox)
+	// so they scale to any door size. Injected once per document. The SAME defs
+	// live in admin-preview.js for the admin live preview — keep both in sync.
+	var DOOR_SHAPE_SVG =
+		'<svg id="advk-shape-defs" width="0" height="0" focusable="false" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+		'<defs>' +
+		'<clipPath id="advk-shape-egg" clipPathUnits="objectBoundingBox"><path d="M0.5 1 a0.375 0.375 0 0 0 0.375 -0.375 c0 -0.2696 -0.1875 -0.625 -0.375 -0.625 S0.125 0.3554 0.125 0.625 a0.375 0.375 0 0 0 0.375 0.375 Z"/></clipPath>' +
+		'<clipPath id="advk-shape-pumpkin" clipPathUnits="objectBoundingBox"><path d="M0.5 0.22 C0.36 0.22 0.22 0.3 0.14 0.4 C0.06 0.48 0.04 0.54 0.04 0.6 C0.04 0.74 0.12 0.86 0.23 0.88 C0.3 0.892 0.34 0.85 0.4 0.855 C0.44 0.86 0.46 0.9 0.5 0.9 C0.54 0.9 0.56 0.86 0.6 0.855 C0.66 0.85 0.7 0.892 0.77 0.88 C0.88 0.86 0.96 0.74 0.96 0.6 C0.96 0.54 0.94 0.48 0.86 0.4 C0.78 0.3 0.64 0.22 0.5 0.22 Z"/></clipPath>' +
+		'<clipPath id="advk-shape-star" clipPathUnits="objectBoundingBox"><path d="M0.5 0.03 L0.618 0.38 L0.99 0.38 L0.69 0.605 L0.806 0.96 L0.5 0.74 L0.194 0.96 L0.31 0.605 L0.01 0.38 L0.382 0.38 Z"/></clipPath>' +
+		'<clipPath id="advk-shape-heart" clipPathUnits="objectBoundingBox"><path d="M0.5 0.92 C0.2 0.72 0.02 0.52 0.02 0.31 C0.02 0.14 0.15 0.04 0.29 0.04 C0.4 0.04 0.48 0.12 0.5 0.2 C0.52 0.12 0.6 0.04 0.71 0.04 C0.85 0.04 0.98 0.14 0.98 0.31 C0.98 0.52 0.8 0.72 0.5 0.92 Z"/></clipPath>' +
+		'</defs></svg>';
+	function ensureDoorShapes() {
+		if ( ! document.body || document.getElementById( 'advk-shape-defs' ) ) { return; }
+		var wrap = document.createElement( 'div' );
+		wrap.setAttribute( 'aria-hidden', 'true' );
+		wrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+		wrap.innerHTML = DOOR_SHAPE_SVG;
+		document.body.appendChild( wrap );
+	}
+
 	function boot() {
+		ensureDoorShapes();
 		var apps = document.querySelectorAll( '.advk-app' );
 		apps.forEach( function ( el ) {
 			if ( el.getAttribute( 'data-advk-init' ) ) { return; }
 			el.setAttribute( 'data-advk-init', '1' );
-			App( el );
+			// Isolate each instance: a failure in one calendar must never abort the
+			// loop and leave the others (or a calendar below a winners block) blank.
+			try { createInstance( el ); } catch ( e ) { if ( window.console ) { console.error( 'Adventura init failed', e ); } }
 		} );
 	}
 

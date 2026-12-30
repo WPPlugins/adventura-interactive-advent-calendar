@@ -91,12 +91,60 @@ class ADVK_Door_Editor {
 	}
 
 	/** Edit URL for a door id (0 = new). */
-	public static function edit_url( $id = 0 ) {
+	public static function edit_url( $id = 0, $cal = '', $new_day = 0 ) {
 		$args = array( 'page' => self::SLUG );
 		if ( $id ) {
 			$args['door'] = (int) $id;
 		}
+		// Calendar context (Adventura Pro): keeps the editor — and a NEW door's
+		// calendar selector / day — tied to the calendar the admin is managing,
+		// so a new Türchen lands in the right calendar instead of the default.
+		if ( '' !== (string) $cal ) {
+			$args['advk_cal'] = (string) $cal;
+		}
+		if ( ! $id && $new_day >= 1 ) {
+			$args['new_day'] = (int) $new_day;
+		}
 		return admin_url( 'admin.php?' . http_build_query( $args ) );
+	}
+
+	/**
+	 * Lowest day (1..count) that has no door yet in the given calendar. Used to
+	 * pre-fill a new door's day so it does not collide with an existing one of the
+	 * same calendar. Returns 1 when the calendar is already full.
+	 *
+	 * @param string $calendar Calendar slug ('' = default).
+	 * @return int
+	 */
+	private static function first_free_day( $calendar ) {
+		if ( ! class_exists( 'ADVK_Data' ) ) {
+			return 1;
+		}
+		$calendar = (string) $calendar;
+		$count    = ADVK_Data::door_count( $calendar );
+		$used     = array();
+		$ids      = get_posts(
+			array(
+				'post_type'   => ADVK_Doors_CPT::POST_TYPE,
+				'post_status' => array( 'publish', 'draft', 'pending', 'future' ),
+				'numberposts' => -1,
+				'meta_key'    => '_advk_day', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- small admin data set.
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $pid ) {
+			$dcal = ADVK_Data::normalize_calendar( (string) get_post_meta( $pid, '_advk_calendar', true ) );
+			if ( $dcal !== $calendar ) {
+				continue;
+			}
+			$used[ (int) get_post_meta( $pid, '_advk_day', true ) ] = true;
+		}
+		for ( $d = 1; $d <= $count; $d++ ) {
+			if ( empty( $used[ $d ] ) ) {
+				return $d;
+			}
+		}
+		return 1;
 	}
 
 	/* ---------------- save ---------------- */
@@ -125,10 +173,18 @@ class ADVK_Door_Editor {
 			$id = (int) wp_insert_post( $args ); // same hook fires → meta saved.
 		}
 
-		$url = add_query_arg(
-			array( 'page' => self::SLUG, 'door' => $id, 'saved' => 1 ),
-			admin_url( 'admin.php' )
-		);
+		// Return to the list filtered to the calendar the door ACTUALLY landed in
+		// (Adventura Pro persists the assignment via the save_post hook above, so
+		// the meta is already up to date here). This keeps the just-saved door
+		// visible even if the admin changed its calendar in the editor.
+		$cal      = class_exists( 'ADVK_Data' )
+			? ADVK_Data::normalize_calendar( (string) get_post_meta( $id, '_advk_calendar', true ) )
+			: '';
+		$redirect = array( 'page' => self::SLUG, 'door' => $id, 'saved' => 1 );
+		if ( '' !== $cal ) {
+			$redirect['advk_cal'] = $cal;
+		}
+		$url = add_query_arg( $redirect, admin_url( 'admin.php' ) );
 		wp_safe_redirect( $url );
 		exit;
 	}
@@ -150,14 +206,37 @@ class ADVK_Door_Editor {
 		// A lightweight post-like object for the extension hooks (Pro).
 		$hook_post = $post ? $post : (object) array( 'ID' => 0 );
 
+		// Calendar context (Adventura Pro). For an existing door, follow the door's
+		// own calendar so the editor shows the right list on "back". For a new door,
+		// take the calendar the admin was managing (passed via the link).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only context from a link; capability-guarded above.
+		$req_cal = isset( $_GET['advk_cal'] ) ? sanitize_title( wp_unslash( $_GET['advk_cal'] ) ) : '';
+		if ( $post && class_exists( 'ADVK_Data' ) ) {
+			$sel_cal = ADVK_Data::normalize_calendar( (string) get_post_meta( $id, '_advk_calendar', true ) );
+		} else {
+			$sel_cal = class_exists( 'ADVK_Data' ) ? ADVK_Data::normalize_calendar( $req_cal ) : '';
+		}
+
 		$gopts          = ADVK_Settings::get_options();
 		$show_sponsor   = ! empty( $gopts['show_sponsor'] );
 		$show_prizes    = ! empty( $gopts['show_prizes'] );
 		$social_enabled = ! empty( $gopts['social_enabled'] );
+		// Options for THIS door's calendar (Adventura Pro) — drives the status badge,
+		// date label and year so they match the calendar the door belongs to.
+		$copts          = ADVK_Settings::get_options( $sel_cal );
 
 		// Load current values.
 		$name         = $post ? get_the_title( $post ) : '';
-		$day          = $post ? (int) get_post_meta( $id, '_advk_day', true ) : 0;
+		if ( $post ) {
+			$day = (int) get_post_meta( $id, '_advk_day', true );
+		} else {
+			// New door: use the requested day (clicked slot), else the first day in
+			// THIS calendar that has no door yet — so a new Türchen never silently
+			// collides with an existing day of the same calendar.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only default from a link; capability-guarded above.
+			$req_day = isset( $_GET['new_day'] ) ? (int) $_GET['new_day'] : 0;
+			$day     = ( $req_day >= 1 ) ? $req_day : self::first_free_day( $sel_cal );
+		}
 		$sponsor_text = $post ? (string) get_post_meta( $id, '_advk_sponsor_text', true ) : '';
 		$sponsor_url  = $post ? (string) get_post_meta( $id, '_advk_sponsor_url', true ) : '';
 		$logo_id      = $post ? (int) get_post_meta( $id, '_advk_logo_id', true ) : 0;
@@ -206,16 +285,16 @@ class ADVK_Door_Editor {
 			'newsletter' => 'https://… (Anmeldeseite)',
 		);
 
-		// Publication status.
-		$today  = ADVK_Data::today_day();
+		// Publication status (scoped to this door's calendar).
+		$today  = ADVK_Data::today_day( $sel_cal );
 		$status = ( $day && $today && $day < $today ) ? 'open' : ( ( $day && $today && $day === $today ) ? 'today' : 'plan' );
 		$status_labels = array(
 			'open'  => array( __( 'Geöffnet', 'adventura-interactive-advent-calendar' ), 'is-ok' ),
 			'today' => array( __( 'Heute', 'adventura-interactive-advent-calendar' ), 'is-today' ),
 			'plan'  => array( __( 'Geplant', 'adventura-interactive-advent-calendar' ), 'is-plan' ),
 		);
-		$mode     = isset( $gopts['reveal_mode'] ) ? (string) $gopts['reveal_mode'] : 'advent';
-		$year     = isset( $gopts['year'] ) ? (int) $gopts['year'] : (int) wp_date( 'Y' );
+		$mode     = isset( $copts['reveal_mode'] ) ? (string) $copts['reveal_mode'] : 'advent';
+		$year     = isset( $copts['year'] ) ? (int) $copts['year'] : (int) wp_date( 'Y' );
 		$opens_at = $day
 			? ( 'advent' === $mode
 				/* translators: 1: day, 2: year. */
@@ -241,7 +320,9 @@ class ADVK_Door_Editor {
 
 		$saved       = isset( $_GET['saved'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after our own redirect.
 		$preview_url = ADVK_Data::calendar_page_url();
-		$list_url    = admin_url( 'admin.php?page=advk-doors' );
+		$list_url    = '' !== $sel_cal
+			? add_query_arg( array( 'page' => 'advk-doors', 'advk_cal' => $sel_cal ), admin_url( 'admin.php' ) )
+			: admin_url( 'admin.php?page=advk-doors' );
 		?>
 		<div class="wrap advk-wrap advk-wrap--wide advk-editor">
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advk-editor-form">

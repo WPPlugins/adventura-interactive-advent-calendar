@@ -1858,3 +1858,13 @@ msgstr "Alle Gewinner zurücksetzen"
 
 #~ msgid "Der interaktive Kalender mit 24 Türchen wird auf der veröffentlichten Seite angezeigt. Darstellung in der Seitenleiste anpassen."
 #~ msgstr "Der interaktive Kalender mit 24 Türchen wird auf der veröffentlichten Seite angezeigt. Darstellung in der Seitenleiste anpassen."
+
+
+msgid "„Freies Startdatum“ = saubere Einzel-Saison: Vor dem Startdatum sind alle Felder gesperrt (kein Vorab-Einblick), ab dem Startdatum täglich ein Feld, nach dem letzten Feld bleiben alle sichtbar – ohne weitere Teilnahme. Für die nächste Saison einfach ein neues Startdatum eintragen. „Adventskalender“ läuft automatisch jeden Dezember."
+msgstr "„Freies Startdatum“ = saubere Einzel-Saison: Vor dem Startdatum sind alle Felder gesperrt (kein Vorab-Einblick), ab dem Startdatum täglich ein Feld, nach dem letzten Feld bleiben alle sichtbar – ohne weitere Teilnahme. Für die nächste Saison einfach ein neues Startdatum eintragen. „Adventskalender“ läuft automatisch jeden Dezember."
+
+msgid "⚠ Modus „Freies Startdatum“ ist aktiv, aber kein Startdatum gesetzt – aktuell sind alle Felder gesperrt. Bitte ein Startdatum eintragen."
+msgstr "⚠ Modus „Freies Startdatum“ ist aktiv, aber kein Startdatum gesetzt – aktuell sind alle Felder gesperrt. Bitte ein Startdatum eintragen."
+
+msgid "Nur für „Freies Startdatum“ – und dann Pflicht: Am Startdatum ist Feld 1 spielbar. Ohne Startdatum bleibt in diesem Modus alles gesperrt."
+msgstr "Nur für „Freies Startdatum“ – und dann Pflicht: Am Startdatum ist Feld 1 spielbar. Ohne Startdatum bleibt in diesem Modus alles gesperrt."

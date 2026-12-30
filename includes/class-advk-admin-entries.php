@@ -45,7 +45,21 @@ class ADVK_Admin_Entries {
 
 		$flag      = ! empty( $_POST['flag'] ) ? 1 : 0;
 		$entry_day = isset( $_POST['entry_day'] ) ? (int) $_POST['entry_day'] : 0;
-		$prize     = isset( $_POST['prize'] ) ? sanitize_text_field( wp_unslash( $_POST['prize'] ) ) : '';
+		// Prize may be a single value (legacy) or several (checkbox list). Several
+		// prizes are stored as one combined label, matching the automatic draw.
+		$prize_raw = isset( $_POST['prize'] ) ? wp_unslash( $_POST['prize'] ) : '';
+		if ( is_array( $prize_raw ) ) {
+			$parts = array();
+			foreach ( $prize_raw as $p ) {
+				$p = sanitize_text_field( (string) $p );
+				if ( '' !== $p ) {
+					$parts[] = $p;
+				}
+			}
+			$prize = implode( ', ', $parts );
+		} else {
+			$prize = sanitize_text_field( (string) $prize_raw );
+		}
 		if ( $entry ) {
 			ADVK_Entries::set_winner( $entry, $flag );
 			if ( $entry_day >= 1 && class_exists( 'ADVK_Winners' ) ) {
@@ -548,12 +562,15 @@ class ADVK_Admin_Entries {
 									<?php else : ?>
 										<input type="hidden" name="flag" value="1" />
 										<?php if ( ! empty( $day_prizes ) ) : ?>
-											<select name="prize" class="advk-pstatus-select">
-												<option value=""><?php esc_html_e( 'Preis …', 'adventura-interactive-advent-calendar' ); ?></option>
+											<?php $only_one = ( count( $day_prizes ) === 1 ); ?>
+											<span class="advk-prize-picks">
 												<?php foreach ( $day_prizes as $pt ) : ?>
-													<option value="<?php echo esc_attr( $pt ); ?>"><?php echo esc_html( $pt ); ?></option>
+													<label class="advk-prize-pick">
+														<input type="checkbox" name="prize[]" value="<?php echo esc_attr( $pt ); ?>"<?php echo $only_one ? ' checked' : ''; ?> />
+														<span><?php echo esc_html( $pt ); ?></span>
+													</label>
 												<?php endforeach; ?>
-											</select>
+											</span>
 										<?php endif; ?>
 										<button type="submit" class="button button-small"><?php esc_html_e( 'Als Gewinner', 'adventura-interactive-advent-calendar' ); ?></button>
 									<?php endif; ?>
